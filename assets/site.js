@@ -9,7 +9,7 @@ const CONFIG = {
   rubinot: "https://rubinot.com.br",
 
   // Login com a Twitch: cole aqui o Client ID do app criado em dev.twitch.tv/console
-  twitchClientId: "",
+  twitchClientId: "p8kx68c80olvjc8wl01t9lwnj9vkwg",
 
   // Vídeos em destaque na página inicial.
   // Pegue o ID no link do YouTube: youtube.com/watch?v=ESTE_E_O_ID
