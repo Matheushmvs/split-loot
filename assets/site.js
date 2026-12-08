@@ -58,7 +58,7 @@ function montarTopo() {
     <div class="topo-in">
       <button class="btn-menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="lateral">${ICONES.menu}</button>
       <a class="marca" href="${raiz}" aria-label="oPotiguarTV, início">
-        <span class="raio">${ICONES.raio}</span><span>o<b>Potiguar</b>TV</span>
+        <img class="avatar-topo" src="${raiz}assets/avatar.webp" alt="" width="46" height="46"><span>oPotiguar<b>TV</b></span>
       </a>
       <div class="topo-dir">
         <a class="selo-live" href="${urlTwitch}" target="_blank" rel="noopener">AO VIVO</a>
