@@ -38,55 +38,95 @@ const ICONES = {
   livro: '<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
 };
 
-// Menu lateral: [nome, caminho, ícone, é subitem?]
+// Menu lateral em grupos: [título, ícone, [[nome, caminho], ...]]
 const MENU = [
-  ["Início", "", "casa"],
-  ["Ferramentas", "ferramentas/", "ferramenta"],
-  ["Analisador de hunt", "ferramentas/analisador-hunt/", "moeda", true],
-  ["Mapa de Tasks", "ferramentas/task-map/", "mapa", true],
-  ["Guias", "guias/", "livro"],
+  ["Início", "casa", [["Página inicial", ""]]],
+  ["Ferramentas", "ferramenta", [
+    ["Todas as ferramentas", "ferramentas/"],
+    ["Analisador de hunt", "ferramentas/analisador-hunt/"],
+    ["Mapa de Tasks", "ferramentas/task-map/"],
+  ]],
+  ["Guias", "livro", [["Guias por vocação", "guias/"]]],
 ];
 
-/* ---------- Topo ---------- */
+/* ---------- Cabeçalho (grande, estilo capa) ---------- */
 function montarTopo() {
   const yt = CONFIG.youtube
     ? `<a class="rede-topo" href="${CONFIG.youtube}" target="_blank" rel="noopener" aria-label="YouTube" title="YouTube">${ICONES.youtube}</a>`
     : `<span class="rede-topo off" title="YouTube em breve" aria-label="YouTube em breve">${ICONES.youtube}</span>`;
-  const topo = document.createElement("header");
-  topo.className = "topo";
-  topo.innerHTML = `
-    <div class="topo-in">
-      <button class="btn-menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="lateral">${ICONES.menu}</button>
-      <a class="marca" href="${raiz}" aria-label="oPotiguarTV, início">
-        <img class="avatar-topo" src="${raiz}assets/avatar.webp" alt="" width="46" height="46"><span>oPotiguar<b>TV</b></span>
-      </a>
-      <div class="topo-dir">
-        <a class="selo-live" href="${urlTwitch}" target="_blank" rel="noopener">AO VIVO</a>
-        ${yt}
-        <a class="rede-topo" href="${urlTwitch}" target="_blank" rel="noopener" aria-label="Twitch" title="Twitch">${ICONES.twitch}</a>
-        <div class="conta" id="conta"></div>
+  const cab = document.createElement("header");
+  cab.className = "cabecalho";
+  cab.innerHTML = `
+    <div class="cab-in">
+      <div class="cab-barra">
+        <button class="btn-menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="lateral">${ICONES.menu}</button>
+        <div class="topo-dir">
+          <a class="selo-live" href="${urlTwitch}" target="_blank" rel="noopener">AO VIVO</a>
+          ${yt}
+          <a class="rede-topo" href="${urlTwitch}" target="_blank" rel="noopener" aria-label="Twitch" title="Twitch">${ICONES.twitch}</a>
+          <div class="conta" id="conta"></div>
+        </div>
       </div>
+      <a class="cab-marca" href="${raiz}" aria-label="oPotiguarTV, página inicial">
+        <span class="cab-avatar">
+          <img src="${raiz}assets/avatar.webp" alt="" width="200" height="200">
+          <span class="cab-live">LIVE</span>
+        </span>
+        <span class="cab-nome">oPotiguar<b>TV</b></span>
+      </a>
+      <p class="cab-sub">Lives, hunts, guias e ferramentas do mundo de Tibia e RubinOT.</p>
     </div>`;
-  document.body.prepend(topo);
+  document.body.prepend(cab);
 }
 
-/* ---------- Menu lateral ---------- */
+/* ---------- Menu lateral (vazado, em grupos) ---------- */
 function montarLateral() {
   const aqui = location.pathname.replace(/index\.html$/, "");
-  const itens = MENU.map(([nome, href, icone, sub]) => {
-    const alvo = new URL(raiz + href, location.href).pathname;
-    const ativo = alvo === aqui;
-    return `<a href="${raiz}${href}" class="${sub ? "sub" : ""}${ativo ? " ativo" : ""}"${ativo ? ' aria-current="page"' : ""}>${ICONES[icone]}<span>${nome}</span></a>`;
+  let fechados = [];
+  try { fechados = JSON.parse(localStorage.getItem("opotiguar-menu")) || []; } catch (e) {}
+
+  const grupos = MENU.map(([titulo, icone, itens]) => {
+    const links = itens.map(([nome, href]) => {
+      const ativo = new URL(raiz + href, location.href).pathname === aqui;
+      return `<a href="${raiz}${href}"${ativo ? ' class="ativo" aria-current="page"' : ""}>${nome}</a>`;
+    }).join("");
+    const aberto = !fechados.includes(titulo);
+    return `
+      <div class="grupo-menu${aberto ? "" : " fechado"}">
+        <button class="grupo-topo" aria-expanded="${aberto}" data-grupo="${titulo}">
+          <span class="grupo-icone">${ICONES[icone]}</span><span>${titulo}</span>
+          <svg class="seta" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="grupo-itens">${links}</div>
+      </div>`;
   }).join("");
+
   const lateral = document.createElement("nav");
   lateral.className = "lateral";
   lateral.id = "lateral";
   lateral.setAttribute("aria-label", "Menu do site");
-  lateral.innerHTML = `<div class="lateral-titulo">Navegação</div>${itens}`;
+  lateral.innerHTML = grupos;
+
+  // Coloca menu + conteúdo lado a lado, abaixo do cabeçalho
+  const main = document.querySelector("main");
+  const layout = document.createElement("div");
+  layout.className = "layout";
+  main.before(layout);
+  layout.append(lateral, main);
   const fundo = document.createElement("div");
   fundo.className = "lateral-fundo";
-  document.body.classList.add("com-lateral");
-  document.body.append(lateral, fundo);
+  document.body.append(fundo);
+
+  lateral.addEventListener("click", e => {
+    const b = e.target.closest(".grupo-topo");
+    if (!b) return;
+    const g = b.parentElement, fechado = g.classList.toggle("fechado");
+    b.setAttribute("aria-expanded", !fechado);
+    const t = b.dataset.grupo;
+    fechados = fechados.filter(x => x !== t);
+    if (fechado) fechados.push(t);
+    try { localStorage.setItem("opotiguar-menu", JSON.stringify(fechados)); } catch (e) {}
+  });
 
   const btn = document.querySelector(".btn-menu");
   const alternar = abrir => {
