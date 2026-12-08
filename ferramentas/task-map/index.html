@@ -130,16 +130,20 @@ body{min-height:100vh}
   catch (e) { $("carregando").textContent = "Não foi possível carregar os dados do mapa."; return; }
 
   const M = dados.monstros;                      // [{n, xp, hp, l:[[item, chance]]}]
-  const spots = dados.spots.map(([x, y, z, ms]) => ({ x, y, z, ms, total: ms.reduce((a, b) => a + b[1], 0) }));
+  const ehCriatura = i => /^[A-Z]/.test(M[i].n);  // ignora objetos como "a carved stone tile"
+  const spots = dados.spots
+    .map(([x, y, z, ms]) => ({ x, y, z, ms: ms.filter(([i]) => ehCriatura(i)) }))
+    .filter(s => s.ms.length)
+    .map(s => ({ ...s, total: s.ms.reduce((a, b) => a + b[1], 0) }));
 
   // índices
   const totalPorMonstro = M.map(() => 0), andaresPorMonstro = M.map(() => ({}));
   spots.forEach(s => s.ms.forEach(([i, c]) => { totalPorMonstro[i] += c; andaresPorMonstro[i][s.z] = (andaresPorMonstro[i][s.z] || 0) + c; }));
   const itens = {};                              // item -> [[monstro, chance]]
-  M.forEach((m, i) => m.l.forEach(([it, ch]) => { (itens[it] = itens[it] || []).push([i, ch]); }));
+  M.forEach((m, i) => ehCriatura(i) && m.l.forEach(([it, ch]) => { (itens[it] = itens[it] || []).push([i, ch]); }));
   Object.values(itens).forEach(l => l.sort((a, b) => b[1] - a[1]));
   const nomesItens = Object.keys(itens).sort();
-  const ordemMonstros = M.map((_, i) => i).sort((a, b) => M[a].n.localeCompare(M[b].n));
+  const ordemMonstros = M.map((_, i) => i).filter(ehCriatura).sort((a, b) => M[a].n.localeCompare(M[b].n));
 
   // minhas tasks (salvas neste navegador)
   let minhas = { m: [], i: [] };
@@ -212,7 +216,8 @@ body{min-height:100vh}
     if (melhor) andar = +melhor[0];
     desenhar();
     const pts = spotsVisiveis().map(s => toLL(s.x, s.y));
-    if (pts.length) mapa.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 1 });
+    const largo = innerWidth > 720;
+    if (pts.length) mapa.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [largo ? 380 : 40, 60], paddingBottomRight: [largo ? 80 : 40, largo ? 60 : innerHeight * 0.5], maxZoom: 1 });
   }
 
   function aplicarFiltro(titulo, set) {
@@ -234,7 +239,9 @@ body{min-height:100vh}
     return '<button class="estrela' + (on ? " on" : "") + '" data-tipo="' + tipo + '" data-chave="' + esc(chave) + '" aria-label="Adicionar às minhas tasks">' + (on ? "★" : "☆") + "</button>";
   }
   function andaresTexto(i) {
-    return Object.keys(andaresPorMonstro[i]).map(Number).sort((a, b) => a - b).map(z => z === 7 ? "térreo" : "andar " + z).join(", ");
+    const zs = Object.entries(andaresPorMonstro[i]).sort((a, b) => b[1] - a[1]).map(([z]) => +z);
+    const nome = z => z === 7 ? "térreo" : "andar " + z;
+    return zs.length <= 2 ? zs.map(nome).join(", ") : nome(zs[0]) + " e mais " + (zs.length - 1) + " andares";
   }
   function linhaMonstro(i, extra) {
     return '<div class="linha" data-m="' + i + '">' + estrela("m", M[i].n) +
