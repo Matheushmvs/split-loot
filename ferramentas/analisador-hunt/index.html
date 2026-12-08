@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Analisador de hunt · oPotiguarTV</title>
+<meta name="description" content="Analisador de party hunt do Tibia: cole os dados da sessão e veja lucro ou prejuízo, divisão do gold e comandos de transferência.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238b5cf6'/%3E%3Cpath d='M18 5 8 18h7l-2 9 11-14h-7l1-8z' fill='%23ffd978'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+.ferramenta{max-width:820px}
+.ferramenta label{display:block;font-weight:600;margin-bottom:10px}
+textarea{width:100%;min-height:200px;background:var(--card);color:var(--text);border:1px solid var(--line-2);border-radius:12px;padding:14px;font:14px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}
+textarea:focus{outline:none;border-color:var(--roxo)}
+.acoes{margin-top:14px}
+#out section{background:var(--card);border:1px solid var(--line);border-radius:var(--raio);padding:22px;margin-top:16px}
+#out h2{font-size:1.15rem;margin-bottom:12px}
+.big{font:700 2.4rem "Outfit",sans-serif;color:var(--ouro);margin-bottom:4px}
+.good{color:var(--ok)}.bad{color:var(--erro)}
+.big.bad{color:var(--erro)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.93rem}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--muted);font-weight:500;font-size:.82rem}
+th:first-child,td:first-child{text-align:left}
+tr:last-child td{border-bottom:0}
+.tr{border-left:3px solid var(--roxo);padding:6px 0 6px 14px;margin:14px 0}
+.cmd{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px}
+code{display:inline-block;overflow-wrap:anywhere;user-select:all;color:var(--roxo-2);background:var(--bg-2);padding:5px 10px;border-radius:8px;font-size:.88rem}
+.mini{padding:6px 12px;font-size:.82rem;border-radius:9px}
+#out p{color:var(--muted);margin-top:6px}
+#out p.bad{color:var(--erro)}
+#out section.bad{color:var(--erro)}
+</style>
+</head>
+<body data-raiz="../../" data-pagina="ferramentas">
+<main>
+  <section class="cabecalho-pagina">
+    <div class="wrap ferramenta">
+      <div class="trilha"><a href="../../">Início</a> › <a href="../">Ferramentas</a> › Analisador de hunt</div>
+      <h1>Analisador de hunt</h1>
+      <p class="muted">No Tibia, abra o Party Hunt Analyser, copie a sessão e cole abaixo. Você recebe o lucro, quanto cada um fica e os comandos de transfer prontos.</p>
+    </div>
+  </section>
+
+  <section class="secao" style="padding-top:28px">
+    <div class="wrap ferramenta">
+      <label for="in">Dados da party hunt</label>
+      <textarea id="in" placeholder="Session data: From ...&#10;Session: 01:04h&#10;Loot Type: Leader&#10;Loot: ..."></textarea>
+      <div class="acoes">
+        <button class="btn btn-ouro" id="go">Gerar relatório</button>
+        <button class="btn" id="clear">Limpar</button>
+      </div>
+      <div id="out" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+<script src="../../assets/site.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString('pt-BR');
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const cls=n=>n<0?'bad':'good';
+let report='';
+function parse(text){
+  const total={},players=[];let cur=total,mins=0,m;
+  m=text.match(/From (\d{4}-\d\d-\d\d), (\d\d:\d\d:\d\d) to (\d{4}-\d\d-\d\d), (\d\d:\d\d:\d\d)/);
+  if(m)mins=(new Date(m[3]+'T'+m[4])-new Date(m[1]+'T'+m[2]))/60000;
+  for(const raw of text.split('\n')){
+    const l=raw.trim();if(!l||/^(Session data|Loot Type)/i.test(l))continue;
+    if(m=l.match(/^Session:\s*(\d+):(\d+)/i)){if(!(mins>0))mins=+m[1]*60+ +m[2];continue}
+    if(m=l.match(/^(Loot|Supplies|Balance|Damage|Healing):\s*(-?[\d.,]+)/i)){cur[m[1].toLowerCase()]=Number(m[2].replace(/[.,]/g,''));continue}
+    cur={name:l.replace(/\s*\(Leader\)\s*$/i,'')};players.push(cur);
+  }
+  const ok=o=>['loot','supplies','balance'].every(k=>Number.isFinite(o[k]));
+  if(!ok(total)||!players.length||!players.every(ok))throw 0;
+  return{total,players,mins};
+}
+function table(head,rows){return '<div class="scroll"><table><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></div>'}
+function render(){
+  let d;
+  try{d=parse($('in').value)}catch(e){$('out').innerHTML='<section class="bad">Não consegui ler os dados. Copie a sessão inteira, com os totais e cada jogador (Loot, Supplies e Balance).</section>';return}
+  const{total:t,players:p,mins}=d,n=p.length;
+  const sum=k=>p.reduce((a,x)=>a+(x[k]||0),0);
+  const bal=sum('balance'),share=Math.trunc(bal/n),hours=mins/60;
+  const pay=p.map(x=>({n:x.name,v:x.balance-share})).filter(x=>x.v>0);
+  const get=p.map(x=>({n:x.name,v:share-x.balance})).filter(x=>x.v>0);
+  const tr=[];
+  for(const a of pay)for(const b of get){const v=Math.min(a.v,b.v);if(v>0){tr.push({from:a.n,to:b.n,v});a.v-=v;b.v-=v}}
+  const word=bal<0?'Prejuízo':'Lucro';
+  const pct=(v,k)=>sum(k)?(100*v/sum(k)).toFixed(1).replace('.',',')+'%':'-';
+  let h='<section><h2>'+word+' da hunt</h2><div class="big '+cls(bal)+'">'+fmt(bal)+' gp</div><div>'+(bal<0?'Cada um arca com ':'Cada um fica com ')+'<b>'+fmt(Math.abs(share))+' gp</b> ('+n+' jogadores)</div></section>';
+  h+='<section><h2>Transferências no banco</h2>'+(tr.length?tr.map(x=>'<div class="tr">'+esc(x.from)+' paga <b>'+fmt(x.v)+' gp</b> para '+esc(x.to)+'<div class="cmd"><code>transfer '+x.v+' to '+esc(x.to)+'</code><button class="btn mini" data-copy="transfer '+x.v+' to '+esc(x.to)+'">Copiar</button></div></div>').join(''):'<p>Nenhuma transferência necessária.</p>')+'</section>';
+  h+='<section><h2>Jogadores</h2>'+table(['Nome','Loot','Supplies','Balance','Fica com'],p.map(x=>[esc(x.name),fmt(x.loot),fmt(x.supplies),'<span class="'+cls(x.balance)+'">'+fmt(x.balance)+'</span>',fmt(share)]))+'</section>';
+  h+='<section><h2>Desempenho</h2>'+table(['Nome','Dano','% dano','Cura','% cura','% supplies'],p.map(x=>[esc(x.name),fmt(x.damage||0),pct(x.damage||0,'damage'),fmt(x.healing||0),pct(x.healing||0,'healing'),pct(x.supplies,'supplies')]))+'</section>';
+  if(hours>0)h+='<section><h2>Por hora ('+Math.round(mins)+' min de hunt)</h2>'+table(['Indicador','Valor'],[['Loot',sum('loot')],['Supplies',sum('supplies')],[word,bal],[word+' por jogador',bal/n],['Dano',sum('damage')]].map(r=>[r[0],fmt(r[1]/hours)]))+'</section>';
+  const use=sum('loot')?100*sum('supplies')/sum('loot'):0;
+  h+='<section><h2>Análise</h2><p>'+(use?'Os supplies consumiram '+use.toFixed(1).replace('.',',')+'% do loot. ':'')+'Economizar 10% em supplies, com o mesmo loot, melhoraria o resultado em '+fmt(sum('supplies')*.1)+' gp.</p>'+(bal!==t.balance?'<p class="bad">A soma dos jogadores difere do total informado. Confira se colou tudo.</p>':'')+(bal%n?'<p>A divisão não é exata; sobram poucos gp de arredondamento.</p>':'')+'<div class="acoes"><button class="btn btn-roxo" id="copy">Copiar resumo</button></div></section>';
+  report=word+' da hunt: '+fmt(bal)+' gp\nCada um: '+fmt(share)+' gp'+tr.map(x=>'\n'+x.from+': transfer '+x.v+' to '+x.to).join('');
+  $('out').innerHTML=h;
+  $('copy').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText(report);b.textContent='Resumo copiado'}catch(_){const c=document.createElement('textarea');c.value=report;b.after(c);c.select();b.textContent='Selecione e copie abaixo'}};
+}
+$('go').onclick=render;
+$('out').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-copy]');if(!b)return;
+  const label=b.dataset.label||(b.dataset.label=b.textContent);
+  try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copiado ✓';setTimeout(()=>b.textContent=label,1500)}
+  catch(_){let c=b.parentNode.querySelector('input');if(!c){c=document.createElement('input');c.readOnly=true;b.parentNode.append(c)}c.value=b.dataset.copy;c.select();b.textContent='Copie do campo abaixo'}
+});
+$('clear').onclick=()=>{$('in').value='';$('out').innerHTML='';$('in').focus()};
+</script>
+</body>
+</html>
