@@ -35,6 +35,7 @@ const ICONES = {
   ferramenta: '<svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>',
   moeda: '<svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
   mapa: '<svg viewBox="0 0 24 24"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/><path d="M8 2v16M16 6v16"/></svg>',
+  roda: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21M5.6 5.6l4.6 4.6M13.8 13.8l4.6 4.6M18.4 5.6l-4.6 4.6M10.2 13.8l-4.6 4.6"/></svg>',
   livro: '<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
 };
 
@@ -46,6 +47,7 @@ const MENU = [
     ["Analisador de hunt", "ferramentas/analisador-hunt/"],
     ["Mapa de Tasks", "ferramentas/task-map/"],
     ["Imbuements", "ferramentas/imbuements/"],
+    ["Roda do Destino", "roda-do-destino/"],
   ]],
   ["Guias", "livro", [["Guias por vocação", "guias/"]]],
 ];
@@ -65,6 +67,7 @@ function montarTopo() {
           <a class="selo-live" href="${urlTwitch}" target="_blank" rel="noopener">AO VIVO</a>
           ${yt}
           <a class="rede-topo" href="${urlTwitch}" target="_blank" rel="noopener" aria-label="Twitch" title="Twitch">${ICONES.twitch}</a>
+          <a class="btn-roda" href="${raiz}roda-do-destino/" title="Roda do Destino">${ICONES.roda}<span>Roda do Destino</span></a>
           <div class="conta" id="conta"></div>
         </div>
       </div>
