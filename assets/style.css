@@ -35,22 +35,14 @@ body{
 main{flex:1}
 
 /* ---------- Imagem de fundo ----------
-   Mapa de Thais e arredores (tibiamaps.io, uso liberado).
-   Para trocar por um print seu: coloque a imagem em assets/fundo.jpg e use
-   --fundo:url("fundo.jpg") com --fundo-tamanho:cover e --fundo-pos:center. */
-:root{
-  --fundo:url("https://tibiamaps.github.io/tibia-map-data/floor-07-map.png");
-  --fundo-tamanho:7680px 6144px;
-  --fundo-pos:calc(50vw - 1875px) calc(50vh - 3795px);
-}
+   Arte em assets/fundo.webp, tela cheia, com camada escura por cima
+   (rgba(0,0,0,.55)) para manter textos e tabelas legíveis. */
 body::before{
   content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
-    linear-gradient(180deg,rgba(10,10,18,.68) 0%,rgba(10,10,18,.86) 45%,rgba(10,10,18,.96) 100%),
-    radial-gradient(1000px 600px at 80% 0,rgba(139,92,246,.22),transparent 60%),
-    var(--fundo) var(--fundo-pos)/var(--fundo-tamanho) no-repeat;
-  image-rendering:pixelated;
-  filter:saturate(.85);
+    linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.55)),
+    url("fundo.webp") center/cover no-repeat,
+    #0a0a12;
 }
 a{color:inherit;text-decoration:none}
 img{max-width:100%;display:block}
@@ -73,8 +65,7 @@ p{margin:0}
 .cab-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:center top;background:radial-gradient(circle at 50% 35%,#3b1f78,#1a1033 70%)}
 .cab-live{display:none;position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);padding:2px 10px;border-radius:7px;background:var(--vivo);color:#fff;font:800 .8rem "Outfit",sans-serif;letter-spacing:.06em;border:2px solid #fff;box-shadow:0 4px 12px rgba(239,68,68,.5)}
 .ao-vivo .cab-live{display:block}
-.cab-nome{font:700 clamp(2.6rem,7vw,4.6rem)/1 "Outfit",sans-serif;color:#fff;letter-spacing:-.02em;text-shadow:0 6px 30px rgba(0,0,0,.55)}
-.cab-nome b{color:var(--roxo);font-weight:700}
+.cab-logo{width:clamp(260px,42vw,560px);height:auto;filter:drop-shadow(0 8px 24px rgba(0,0,0,.55))}
 .cab-sub{margin-top:22px;max-width:520px;color:#d6d3e8;font-size:1.1rem;text-shadow:0 2px 12px rgba(0,0,0,.6)}
 .topo-dir{margin-left:auto;display:flex;align-items:center;gap:8px}
 .rede-topo{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:#d6d3e8;background:rgba(15,15,26,.55);border:1px solid var(--line-2);backdrop-filter:blur(8px);transition:color .15s,background .15s}
@@ -118,13 +109,9 @@ a.rede-topo:hover{color:#fff;background:rgba(139,92,246,.35)}
 /* Menu lateral vazado (vidro sobre o fundo) */
 .lateral{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 32px);overflow-y:auto;scrollbar-width:thin}
 .grupo-menu{border-radius:0;overflow:hidden;border:1px solid rgba(255,255,255,.07);border-left:2px solid rgba(139,92,246,.55);background:rgba(12,12,20,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.grupo-topo{width:100%;display:flex;align-items:center;gap:10px;padding:11px 14px;border:0;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer;color:#cfcbe3;font:700 .74rem "Inter",sans-serif;letter-spacing:.14em;text-transform:uppercase;text-align:left;background:rgba(139,92,246,.08)}
-.grupo-topo:hover{background:rgba(139,92,246,.16);color:#fff}
+.grupo-topo{width:100%;display:flex;align-items:center;gap:10px;padding:11px 14px;border:0;border-bottom:1px solid rgba(255,255,255,.06);color:#cfcbe3;font:700 .74rem "Inter",sans-serif;letter-spacing:.14em;text-transform:uppercase;text-align:left;background:rgba(139,92,246,.08)}
 .grupo-icone{display:grid;place-items:center}
 .grupo-icone svg{width:15px;height:15px;stroke:var(--roxo-2);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.grupo-topo .seta{width:15px;height:15px;margin-left:auto;stroke:currentColor;fill:none;stroke-width:2;transition:transform .2s}
-.grupo-menu.fechado .seta{transform:rotate(-90deg)}
-.grupo-menu.fechado .grupo-itens{display:none}
 .grupo-itens{padding:4px 0}
 .grupo-itens a{display:block;padding:9px 16px;color:#d9d6ea;font-weight:500;font-size:.92rem;border-left:2px solid transparent;margin-left:-2px;transition:background .15s,color .15s}
 .grupo-itens a:hover{background:rgba(255,255,255,.04);color:#fff}

@@ -42,7 +42,6 @@ const ICONES = {
 
 // Menu lateral em grupos: [título, ícone, [[nome, caminho], ...]]
 const MENU = [
-  ["Início", "casa", [["Página inicial", ""]]],
   ["Ferramentas", "ferramenta", [
     ["Todas as ferramentas", "ferramentas/"],
     ["Analisador de hunt", "ferramentas/analisador-hunt/"],
@@ -75,9 +74,9 @@ function montarTopo() {
           <img src="${raiz}assets/avatar.webp" alt="" width="200" height="200">
           <span class="cab-live">LIVE</span>
         </span>
-        <span class="cab-nome">oPotiguar<b>TV</b></span>
+        <img class="cab-logo" src="${raiz}assets/logo-nome.webp" alt="oPotiguarTV" width="900" height="197">
       </a>
-      <p class="cab-sub">Lives, hunts, guias e ferramentas do mundo de Tibia e RubinOT.</p>
+      <p class="cab-sub">Lives diárias de RubinOT, com hunts, quests e muita resenha!</p>
     </div>`;
   document.body.prepend(cab);
 }
@@ -85,21 +84,17 @@ function montarTopo() {
 /* ---------- Menu lateral (vazado, em grupos) ---------- */
 function montarLateral() {
   const aqui = location.pathname.replace(/index\.html$/, "");
-  let fechados = [];
-  try { fechados = JSON.parse(localStorage.getItem("opotiguar-menu")) || []; } catch (e) {}
 
   const grupos = MENU.map(([titulo, icone, itens]) => {
     const links = itens.map(([nome, href]) => {
       const ativo = new URL(raiz + href, location.href).pathname === aqui;
       return `<a href="${raiz}${href}"${ativo ? ' class="ativo" aria-current="page"' : ""}>${nome}</a>`;
     }).join("");
-    const aberto = !fechados.includes(titulo);
     return `
-      <div class="grupo-menu${aberto ? "" : " fechado"}">
-        <button class="grupo-topo" aria-expanded="${aberto}" data-grupo="${titulo}">
+      <div class="grupo-menu">
+        <div class="grupo-topo">
           <span class="grupo-icone">${ICONES[icone]}</span><span>${titulo}</span>
-          <svg class="seta" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
-        </button>
+        </div>
         <div class="grupo-itens">${links}</div>
       </div>`;
   }).join("");
@@ -119,17 +114,6 @@ function montarLateral() {
   const fundo = document.createElement("div");
   fundo.className = "lateral-fundo";
   document.body.append(fundo);
-
-  lateral.addEventListener("click", e => {
-    const b = e.target.closest(".grupo-topo");
-    if (!b) return;
-    const g = b.parentElement, fechado = g.classList.toggle("fechado");
-    b.setAttribute("aria-expanded", !fechado);
-    const t = b.dataset.grupo;
-    fechados = fechados.filter(x => x !== t);
-    if (fechado) fechados.push(t);
-    try { localStorage.setItem("opotiguar-menu", JSON.stringify(fechados)); } catch (e) {}
-  });
 
   const btn = document.querySelector(".btn-menu");
   const alternar = abrir => {
