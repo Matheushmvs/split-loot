@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de Tasks · oPotiguarTV</title>
+<meta name="description" content="Task Delivery Map: veja onde cada monstro nasce, quais monstros dropam o item da sua task e monte sua lista de tasks.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238b5cf6'/%3E%3Cpath d='M18 5 8 18h7l-2 9 11-14h-7l1-8z' fill='%23ffd978'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="">
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+body{min-height:100vh}
+.rodape{margin-top:0}
+.mapa-area{position:relative;height:calc(100vh - 64px);min-height:520px;border-bottom:1px solid var(--line)}
+#mapa{position:absolute;inset:0;background:#0b0b14}
+.leaflet-container{font:inherit;background:#0b0b14}
+.leaflet-image-layer{image-rendering:pixelated}
+.leaflet-control-attribution{background:rgba(10,10,18,.8)!important;color:var(--muted)!important;font-size:11px}
+.leaflet-control-attribution a{color:var(--roxo-2)!important}
+
+/* marcadores */
+.spot{display:grid;place-items:center;border-radius:50%;background:var(--ouro);color:#1a1300;font:700 12px/1 "Inter",sans-serif;border:2px solid #1a1300;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.spot.marcado{background:var(--roxo-2);color:#fff;border-color:#2e1065}
+.grupo{display:grid;place-items:center;border-radius:50%;background:rgba(139,92,246,.9);color:#fff;font:700 12px/1 "Inter",sans-serif;border:3px solid rgba(255,255,255,.25);box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card-2);color:var(--text);border:1px solid var(--line-2);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.leaflet-popup-content{margin:14px 16px;min-width:220px}
+.leaflet-popup-close-button{color:var(--muted)!important}
+.pop h4{margin:0 0 8px;font:600 .95rem "Outfit",sans-serif}
+.pop small{color:var(--muted)}
+.pop ul{list-style:none;margin:8px 0 0;padding:0;max-height:220px;overflow:auto}
+.pop li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--line);cursor:pointer}
+.pop li:hover{color:var(--roxo-2)}
+.pop li b{color:var(--ouro)}
+
+/* painel */
+.painel{position:absolute;z-index:500;top:16px;left:16px;width:340px;max-height:calc(100% - 32px);display:flex;flex-direction:column;background:rgba(15,15,26,.94);backdrop-filter:blur(10px);border:1px solid var(--line-2);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.5);overflow:hidden}
+.painel-topo{padding:16px 16px 12px;border-bottom:1px solid var(--line)}
+.painel-topo h1{font-size:1.15rem;display:flex;align-items:center;gap:8px}
+.painel-topo p{font-size:.8rem;color:var(--muted);margin-top:4px}
+.abas{display:flex;gap:6px;margin-top:12px}
+.aba{flex:1;padding:7px 0;border-radius:9px;border:1px solid var(--line-2);background:transparent;color:var(--muted);font:600 .85rem "Inter",sans-serif;cursor:pointer}
+.aba.ativo{background:var(--roxo);border-color:transparent;color:#fff}
+.busca{margin-top:10px;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.9rem}
+.busca:focus{outline:none;border-color:var(--roxo)}
+.lista{overflow:auto;padding:6px 8px 10px;flex:1}
+.linha{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:9px;cursor:pointer}
+.linha:hover{background:rgba(255,255,255,.04)}
+.linha .nome{flex:1;min-width:0}
+.linha .nome b{display:block;font-weight:600;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.linha .nome span{font-size:.75rem;color:var(--muted)}
+.linha .qtd{font-size:.8rem;font-weight:700;color:var(--ouro);white-space:nowrap}
+.estrela{background:none;border:0;color:#55536a;font-size:1.05rem;cursor:pointer;padding:2px 4px}
+.estrela.on{color:var(--ouro)}
+.vazio{padding:18px 10px;color:var(--muted);font-size:.85rem;text-align:center}
+.filtro-ativo{display:none;margin:10px 16px 0;padding:8px 10px;border-radius:10px;background:var(--roxo-fundo);font-size:.82rem;align-items:center;gap:8px}
+.filtro-ativo.on{display:flex}
+.filtro-ativo span{flex:1}
+.filtro-ativo button{background:none;border:0;color:var(--roxo-2);font-weight:700;cursor:pointer}
+.sub{padding:8px 8px 2px;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+/* andares e status */
+.andares{position:absolute;z-index:500;top:16px;right:16px;display:flex;flex-direction:column;align-items:center;gap:4px;background:rgba(15,15,26,.94);border:1px solid var(--line-2);border-radius:12px;padding:6px}
+.andares button{width:36px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:1rem;cursor:pointer}
+.andares button:hover{background:rgba(255,255,255,.06)}
+.andares strong{font:700 1rem "Outfit",sans-serif}
+.andares small{font-size:.62rem;color:var(--muted);text-align:center;line-height:1.2}
+.status{position:absolute;z-index:500;bottom:16px;right:16px;display:flex;gap:10px;align-items:center;background:rgba(15,15,26,.94);border:1px solid var(--line-2);border-radius:10px;padding:7px 12px;font-size:.8rem;color:var(--muted)}
+.status b{color:var(--text)}
+.carregando{position:absolute;inset:0;z-index:600;display:grid;place-items:center;background:rgba(10,10,18,.85);color:var(--muted)}
+.btn-painel{display:none}
+@media (max-width:720px){
+  .painel{top:auto;bottom:0;left:0;right:0;width:auto;max-height:55%;border-radius:16px 16px 0 0}
+  .painel.fechado .abas,.painel.fechado .busca,.painel.fechado .lista,.painel.fechado .filtro-ativo{display:none}
+  .btn-painel{display:inline-block;margin-left:auto;background:none;border:1px solid var(--line-2);color:var(--text);border-radius:8px;padding:3px 10px;font-size:.8rem}
+  .status{top:16px;bottom:auto;left:16px;right:auto}
+  .painel-topo p{display:none}
+}
+</style>
+</head>
+<body data-raiz="../../" data-pagina="ferramentas">
+<main>
+  <div class="mapa-area">
+    <div id="mapa"></div>
+
+    <aside class="painel" id="painel">
+      <div class="painel-topo">
+        <h1>Mapa de Tasks <button class="btn-painel" id="btnPainel">Esconder</button></h1>
+        <p>Ache onde cada monstro nasce e quem dropa o item da sua task.</p>
+        <div class="abas">
+          <button class="aba ativo" data-aba="monstros">Monstros</button>
+          <button class="aba" data-aba="itens">Itens</button>
+          <button class="aba" data-aba="minhas">Minhas</button>
+        </div>
+        <input class="busca" id="busca" type="search" placeholder="Buscar monstro…" autocomplete="off">
+      </div>
+      <div class="filtro-ativo" id="filtroAtivo"><span id="filtroTexto"></span><button id="limpar">Limpar</button></div>
+      <div class="lista" id="lista"></div>
+    </aside>
+
+    <div class="andares">
+      <button id="subir" aria-label="Subir andar">▲</button>
+      <strong id="andar">7</strong>
+      <small id="andarNome">térreo</small>
+      <button id="descer" aria-label="Descer andar">▼</button>
+    </div>
+
+    <div class="status"><span><b id="stMonstros">0</b> monstros</span><span><b id="stSpots">0</b> spots</span><span id="coord">—</span></div>
+    <div class="carregando" id="carregando">Carregando mapa…</div>
+  </div>
+</main>
+
+<script src="../../assets/site.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
+<script>
+(async () => {
+  /* Mapa: tibiamaps.io (MIT). Spawns e loot: projeto open-source Canary (GPL-2.0). */
+  const MAPA = { xMin: 31744, yMin: 30976, w: 2560, h: 2048 };
+  const urlAndar = z => "https://tibiamaps.github.io/tibia-map-data/floor-" + String(z).padStart(2, "0") + "-map.png";
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
+  const fmt = n => n.toLocaleString("pt-BR");
+  const pct = n => (n >= 1 ? n.toFixed(1) : n.toFixed(2)).replace(".", ",") + "%";
+
+  let dados;
+  try { dados = await (await fetch("dados.json")).json(); }
+  catch (e) { $("carregando").textContent = "Não foi possível carregar os dados do mapa."; return; }
+
+  const M = dados.monstros;                      // [{n, xp, hp, l:[[item, chance]]}]
+  const spots = dados.spots.map(([x, y, z, ms]) => ({ x, y, z, ms, total: ms.reduce((a, b) => a + b[1], 0) }));
+
+  // índices
+  const totalPorMonstro = M.map(() => 0), andaresPorMonstro = M.map(() => ({}));
+  spots.forEach(s => s.ms.forEach(([i, c]) => { totalPorMonstro[i] += c; andaresPorMonstro[i][s.z] = (andaresPorMonstro[i][s.z] || 0) + c; }));
+  const itens = {};                              // item -> [[monstro, chance]]
+  M.forEach((m, i) => m.l.forEach(([it, ch]) => { (itens[it] = itens[it] || []).push([i, ch]); }));
+  Object.values(itens).forEach(l => l.sort((a, b) => b[1] - a[1]));
+  const nomesItens = Object.keys(itens).sort();
+  const ordemMonstros = M.map((_, i) => i).sort((a, b) => M[a].n.localeCompare(M[b].n));
+
+  // minhas tasks (salvas neste navegador)
+  let minhas = { m: [], i: [] };
+  try { minhas = JSON.parse(localStorage.getItem("opotiguar-tasks")) || minhas; } catch (e) {}
+  const salvar = () => { try { localStorage.setItem("opotiguar-tasks", JSON.stringify(minhas)); } catch (e) {} };
+
+  // ---------- mapa ----------
+  const toLL = (x, y) => L.latLng(-(y - MAPA.yMin) - 0.5, x - MAPA.xMin + 0.5);
+  const fromLL = ll => [Math.floor(ll.lng) + MAPA.xMin, Math.floor(-ll.lat) + MAPA.yMin];
+  const limites = [[-MAPA.h, 0], [0, MAPA.w]];
+  const mapa = L.map("mapa", { crs: L.CRS.Simple, minZoom: -2, maxZoom: 4, zoomSnap: 0.5, attributionControl: true, zoomControl: true, maxBounds: [[-MAPA.h - 400, -400], [400, MAPA.w + 400]] });
+  mapa.zoomControl.setPosition("bottomleft");
+  mapa.attributionControl.setPrefix(false).addAttribution('Mapa: <a href="https://tibiamaps.io" target="_blank" rel="noopener">tibiamaps.io</a> · Spawns: <a href="https://github.com/opentibiabr/canary" target="_blank" rel="noopener">Canary</a>');
+  const camada = L.imageOverlay(urlAndar(7), limites).addTo(mapa);
+  mapa.setView(toLL(32369, 32241), 0);           // Thais
+
+  const grupo = L.markerClusterGroup({
+    maxClusterRadius: 48, showCoverageOnHover: false, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 2,
+    iconCreateFunction: c => {
+      const n = c.getAllChildMarkers().reduce((a, m) => a + m.options.qtd, 0);
+      const t = n > 999 ? 52 : n > 99 ? 46 : 40;
+      return L.divIcon({ html: '<div class="grupo" style="width:' + t + 'px;height:' + t + 'px">' + (n > 9999 ? "9k+" : n) + "</div>", className: "", iconSize: [t, t] });
+    },
+  }).addTo(mapa);
+
+  let andar = 7, filtro = null;                 // filtro = {titulo, set de monstros}
+
+  function spotsVisiveis() {
+    return spots.filter(s => s.z === andar && (!filtro || s.ms.some(([i]) => filtro.set.has(i))));
+  }
+
+  function desenhar() {
+    grupo.clearLayers();
+    camada.setUrl(urlAndar(andar));
+    $("andar").textContent = andar;
+    $("andarNome").textContent = andar === 7 ? "térreo" : andar < 7 ? "+" + (7 - andar) : "−" + (andar - 7);
+    const vis = spotsVisiveis();
+    let totalMon = 0;
+    const marcadores = vis.map(s => {
+      const qtd = filtro ? s.ms.filter(([i]) => filtro.set.has(i)).reduce((a, b) => a + b[1], 0) : s.total;
+      totalMon += qtd;
+      const t = qtd > 99 ? 34 : qtd > 9 ? 28 : 24;
+      const mk = L.marker(toLL(s.x, s.y), {
+        qtd,
+        icon: L.divIcon({ html: '<div class="spot' + (filtro ? " marcado" : "") + '" style="width:' + t + 'px;height:' + t + 'px">' + qtd + "</div>", className: "", iconSize: [t, t] }),
+      });
+      mk.bindPopup(() => popup(s));
+      return mk;
+    });
+    grupo.addLayers(marcadores);
+    $("stMonstros").textContent = fmt(totalMon);
+    $("stSpots").textContent = fmt(vis.length);
+  }
+
+  function popup(s) {
+    const linhas = s.ms.map(([i, c]) =>
+      '<li data-m="' + i + '"><span>' + esc(M[i].n) + "</span><b>" + c + "</b></li>").join("");
+    const div = document.createElement("div");
+    div.className = "pop";
+    div.innerHTML = "<h4>" + s.total + " monstros</h4><small>" + s.x + ", " + s.y + ", " + s.z + "</small><ul>" + linhas + "</ul>";
+    div.addEventListener("click", e => { const li = e.target.closest("li"); if (li) { mapa.closePopup(); filtrarMonstro(+li.dataset.m); } });
+    return div;
+  }
+
+  function irPara(set) {
+    // vai para o andar com mais monstros do filtro e enquadra
+    const porAndar = {};
+    spots.forEach(s => s.ms.forEach(([i, c]) => { if (set.has(i)) porAndar[s.z] = (porAndar[s.z] || 0) + c; }));
+    const melhor = Object.entries(porAndar).sort((a, b) => b[1] - a[1])[0];
+    if (melhor) andar = +melhor[0];
+    desenhar();
+    const pts = spotsVisiveis().map(s => toLL(s.x, s.y));
+    if (pts.length) mapa.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 1 });
+  }
+
+  function aplicarFiltro(titulo, set) {
+    filtro = { titulo, set };
+    $("filtroTexto").textContent = titulo;
+    $("filtroAtivo").classList.add("on");
+    irPara(set);
+  }
+  function limparFiltro() { filtro = null; $("filtroAtivo").classList.remove("on"); desenhar(); }
+  function filtrarMonstro(i) { aplicarFiltro("Mostrando: " + M[i].n, new Set([i])); }
+  function filtrarItem(it) { aplicarFiltro("Quem dropa: " + it, new Set(itens[it].map(([i]) => i))); }
+
+  // ---------- painel ----------
+  let aba = "monstros";
+  const lista = $("lista");
+
+  function estrela(tipo, chave) {
+    const on = minhas[tipo].includes(chave);
+    return '<button class="estrela' + (on ? " on" : "") + '" data-tipo="' + tipo + '" data-chave="' + esc(chave) + '" aria-label="Adicionar às minhas tasks">' + (on ? "★" : "☆") + "</button>";
+  }
+  function andaresTexto(i) {
+    return Object.keys(andaresPorMonstro[i]).map(Number).sort((a, b) => a - b).map(z => z === 7 ? "térreo" : "andar " + z).join(", ");
+  }
+  function linhaMonstro(i, extra) {
+    return '<div class="linha" data-m="' + i + '">' + estrela("m", M[i].n) +
+      '<div class="nome"><b>' + esc(M[i].n) + "</b><span>" + (extra || (fmt(M[i].xp) + " xp · " + fmt(M[i].hp) + " hp · " + andaresTexto(i))) + "</span></div>" +
+      '<span class="qtd">' + fmt(totalPorMonstro[i]) + "</span></div>";
+  }
+  function linhaItem(it) {
+    const q = itens[it].length;
+    return '<div class="linha" data-i="' + esc(it) + '">' + estrela("i", it) +
+      '<div class="nome"><b>' + esc(it) + "</b><span>" + q + (q === 1 ? " monstro dropa" : " monstros dropam") + "</span></div></div>";
+  }
+
+  function render() {
+    const q = $("busca").value.trim().toLowerCase();
+    let html = "";
+    if (aba === "monstros") {
+      const r = ordemMonstros.filter(i => !q || M[i].n.toLowerCase().includes(q)).slice(0, 80);
+      html = r.length ? r.map(i => linhaMonstro(i)).join("") : '<div class="vazio">Nenhum monstro encontrado.</div>';
+    } else if (aba === "itens") {
+      if (q.length < 2) html = '<div class="vazio">Digite o nome do item da sua task (ex.: cyclops toe).</div>';
+      else {
+        const r = nomesItens.filter(n => n.includes(q)).slice(0, 40);
+        if (!r.length) html = '<div class="vazio">Nenhum item encontrado.</div>';
+        else if (r.length === 1 || r.includes(q)) {
+          const it = r.includes(q) ? q : r[0];
+          html = linhaItem(it) + '<div class="sub">Quem dropa</div>' +
+            itens[it].map(([i, ch]) => linhaMonstro(i, pct(ch) + " de chance · " + andaresTexto(i))).join("");
+        } else html = r.map(linhaItem).join("");
+      }
+    } else {
+      if (!minhas.m.length && !minhas.i.length) html = '<div class="vazio">Marque monstros e itens com ☆ para montar sua lista de tasks.</div>';
+      else {
+        html = '<div class="linha" id="verMinhas"><div class="nome"><b>Ver todas no mapa</b><span>Mostra só os spots das suas tasks</span></div></div>';
+        if (minhas.m.length) html += '<div class="sub">Monstros</div>' + minhas.m.map(n => M.findIndex(m => m.n === n)).filter(i => i >= 0).map(i => linhaMonstro(i)).join("");
+        if (minhas.i.length) html += '<div class="sub">Itens</div>' + minhas.i.filter(it => itens[it]).map(linhaItem).join("");
+      }
+    }
+    lista.innerHTML = html;
+  }
+
+  lista.addEventListener("click", e => {
+    const st = e.target.closest(".estrela");
+    if (st) {
+      const arr = minhas[st.dataset.tipo], k = st.dataset.chave, p = arr.indexOf(k);
+      p >= 0 ? arr.splice(p, 1) : arr.push(k);
+      salvar(); render(); return;
+    }
+    if (e.target.closest("#verMinhas")) {
+      const set = new Set(minhas.m.map(n => M.findIndex(m => m.n === n)).filter(i => i >= 0));
+      minhas.i.forEach(it => (itens[it] || []).forEach(([i]) => set.add(i)));
+      if (set.size) aplicarFiltro("Minhas tasks", set);
+      return;
+    }
+    const lm = e.target.closest("[data-m]");
+    if (lm) { filtrarMonstro(+lm.dataset.m); fecharNoCelular(); return; }
+    const li = e.target.closest("[data-i]");
+    if (li) {
+      const it = li.dataset.i;
+      if (aba === "itens" && $("busca").value.trim().toLowerCase() !== it) { $("busca").value = it; render(); }
+      filtrarItem(it); return;
+    }
+  });
+
+  document.querySelectorAll(".aba").forEach(b => b.addEventListener("click", () => {
+    aba = b.dataset.aba;
+    document.querySelectorAll(".aba").forEach(x => x.classList.toggle("ativo", x === b));
+    $("busca").style.display = aba === "minhas" ? "none" : "";
+    $("busca").placeholder = aba === "itens" ? "Buscar item…" : "Buscar monstro…";
+    $("busca").value = "";
+    render();
+  }));
+  $("busca").addEventListener("input", render);
+  $("limpar").addEventListener("click", limparFiltro);
+  $("subir").addEventListener("click", () => { if (andar > 0) { andar--; desenhar(); } });
+  $("descer").addEventListener("click", () => { if (andar < 15) { andar++; desenhar(); } });
+  $("btnPainel").addEventListener("click", () => {
+    const f = $("painel").classList.toggle("fechado");
+    $("btnPainel").textContent = f ? "Abrir" : "Esconder";
+  });
+  function fecharNoCelular() { if (innerWidth <= 720) { $("painel").classList.add("fechado"); $("btnPainel").textContent = "Abrir"; } }
+  mapa.on("mousemove", e => { const [x, y] = fromLL(e.latlng); $("coord").textContent = x + ", " + y + ", " + andar; });
+
+  desenhar();
+  render();
+  $("carregando").remove();
+})();
+</script>
+</body>
+</html>
