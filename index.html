@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Analisador de hunt</title>
+<meta name="claude:search" content="Analisador de party hunt do Tibia. A pessoa cola os dados da sessão e vê lucro ou prejuízo, divisão do gold, comandos de transferência, ganhos por hora e comparação entre jogadores.">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#dfe2e0;--panel:#f4f5f3;--ink:#1e2524;--line:#9aa29f;--gold:#755300;--good:#17633a;--bad:#a12a22;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#222827;--panel:#2e3534;--ink:#e8ebe7;--line:#5d6865;--gold:#edc457;--good:#7bd19b;--bad:#ff9187;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#222827;--panel:#2e3534;--ink:#e8ebe7;--line:#5d6865;--gold:#edc457;--good:#7bd19b;--bad:#ff9187;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:20px 16px}
+h1,h2{font-family:"Grenze Gotisch",serif;margin:0 0 8px}
+h1{font-size:2.4rem;color:var(--gold)}
+section{background:var(--panel);border:2px solid var(--line);border-radius:4px;padding:14px;margin-top:14px}
+textarea{width:100%;min-height:190px;background:var(--panel);color:var(--ink);border:2px solid var(--line);padding:10px;font:14px/1.4 monospace}
+button{font:700 1rem inherit;font-family:inherit;padding:9px 16px;margin:8px 8px 0 0;border:2px solid var(--gold);border-radius:4px;background:var(--panel);color:var(--gold);cursor:pointer}
+.big{font-size:1.9rem;font-weight:700;color:var(--gold)}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+code{display:inline-block;overflow-wrap:anywhere;user-select:all}
+:root,:root:not([data-theme="light"]),:root[data-theme="dark"]{--bg:#090a1c;--panel:#15163a;--ink:#ece9ff;--line:#3d3482;--gold:#c59bff;--good:#6ee7c8;--bad:#ff8fab;color-scheme:dark;background:#090a1c}
+body{min-height:100vh;background:radial-gradient(circle at 15% 0,#3b147066,transparent 55%),radial-gradient(circle at 95% 35%,#142d8066,transparent 50%),var(--bg)}
+header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+header svg{width:38px;height:58px;flex:none;fill:#b57bff;filter:drop-shadow(0 0 10px #8b3dff)}
+h1{margin:0;color:#f1e9ff;text-shadow:0 0 18px #8b3dff}
+h2{color:var(--gold)}
+section{background:linear-gradient(160deg,#1b1848,#101230);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 0 24px #5b2bd02e}
+textarea{background:#0e0f29;border:1px solid var(--line);border-radius:12px}
+button{background:#1b1848;color:#ece9ff;border:1px solid #8b5cf6;border-radius:10px}
+button:hover{box-shadow:0 0 14px #8b5cf6}
+#go{background:linear-gradient(90deg,#6d28d9,#3b3fd0);color:#fff}
+:focus-visible{outline:2px solid #6ee7ff;outline-offset:2px}
+.big{color:#f1e9ff;text-shadow:0 0 16px #8b3dff;font-size:2.4rem}
+.big.bad{color:var(--bad)}
+.tr{border-left:3px solid #8b5cf6;padding:4px 0 4px 12px;margin:14px 0}
+code{color:#9fd8ff}
+.cmd{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:6px}
+.cmd button{margin:0;padding:5px 12px}
+</style>
+</head>
+<body>
+<main>
+<header><svg viewBox="0 0 24 36" aria-hidden="true"><path d="M14 0 2 21h8L7 36 22 13h-9l6-13z"/></svg><h1>Analisador de hunt</h1></header>
+<label for="in">Cole aqui os dados da party hunt</label>
+<textarea id="in" placeholder="Session data: From ...&#10;Session: 01:04h&#10;Loot Type: Leader&#10;Loot: ..."></textarea>
+<button id="go">Gerar relatório</button><button id="clear">Limpar</button>
+<div id="out" aria-live="polite"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString('pt-BR');
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const cls=n=>n<0?'bad':'good';
+let report='';
+function parse(text){
+  const total={},players=[];let cur=total,mins=0,m;
+  m=text.match(/From (\d{4}-\d\d-\d\d), (\d\d:\d\d:\d\d) to (\d{4}-\d\d-\d\d), (\d\d:\d\d:\d\d)/);
+  if(m)mins=(new Date(m[3]+'T'+m[4])-new Date(m[1]+'T'+m[2]))/60000;
+  for(const raw of text.split('\n')){
+    const l=raw.trim();if(!l||/^(Session data|Loot Type)/i.test(l))continue;
+    if(m=l.match(/^Session:\s*(\d+):(\d+)/i)){if(!(mins>0))mins=+m[1]*60+ +m[2];continue}
+    if(m=l.match(/^(Loot|Supplies|Balance|Damage|Healing):\s*(-?[\d.,]+)/i)){cur[m[1].toLowerCase()]=Number(m[2].replace(/[.,]/g,''));continue}
+    cur={name:l.replace(/\s*\(Leader\)\s*$/i,'')};players.push(cur);
+  }
+  const ok=o=>['loot','supplies','balance'].every(k=>Number.isFinite(o[k]));
+  if(!ok(total)||!players.length||!players.every(ok))throw 0;
+  return{total,players,mins};
+}
+function table(head,rows){return '<div class="scroll"><table><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></div>'}
+function render(){
+  let d;
+  try{d=parse($('in').value)}catch(e){$('out').innerHTML='<section class="bad">Não consegui ler os dados. Copie a sessão inteira, com os totais e cada jogador (Loot, Supplies e Balance).</section>';return}
+  const{total:t,players:p,mins}=d,n=p.length;
+  const sum=k=>p.reduce((a,x)=>a+(x[k]||0),0);
+  const bal=sum('balance'),share=Math.trunc(bal/n),hours=mins/60;
+  const pay=p.map(x=>({n:x.name,v:x.balance-share})).filter(x=>x.v>0);
+  const get=p.map(x=>({n:x.name,v:share-x.balance})).filter(x=>x.v>0);
+  const tr=[];
+  for(const a of pay)for(const b of get){const v=Math.min(a.v,b.v);if(v>0){tr.push({from:a.n,to:b.n,v});a.v-=v;b.v-=v}}
+  const word=bal<0?'Prejuízo':'Lucro';
+  const pct=(v,k)=>sum(k)?(100*v/sum(k)).toFixed(1).replace('.',',')+'%':'-';
+  let h='<section><h2>'+word+' da hunt</h2><div class="big '+cls(bal)+'">'+fmt(bal)+' gp</div><div>'+(bal<0?'Cada um arca com ':'Cada um fica com ')+'<b>'+fmt(Math.abs(share))+' gp</b> ('+n+' jogadores)</div></section>';
+  h+='<section><h2>Transferências no banco</h2>'+(tr.length?tr.map(x=>'<div class="tr">'+esc(x.from)+' paga <b>'+fmt(x.v)+' gp</b> para '+esc(x.to)+'<div class="cmd"><code>transfer '+x.v+' to '+esc(x.to)+'</code><button data-copy="transfer '+x.v+' to '+esc(x.to)+'">Copiar</button></div></div>').join(''):'<p>Nenhuma transferência necessária.</p>')+'</section>';
+  h+='<section><h2>Jogadores</h2>'+table(['Nome','Loot','Supplies','Balance','Fica com'],p.map(x=>[esc(x.name),fmt(x.loot),fmt(x.supplies),'<span class="'+cls(x.balance)+'">'+fmt(x.balance)+'</span>',fmt(share)]))+'</section>';
+  h+='<section><h2>Desempenho</h2>'+table(['Nome','Dano','% dano','Cura','% cura','% supplies'],p.map(x=>[esc(x.name),fmt(x.damage||0),pct(x.damage||0,'damage'),fmt(x.healing||0),pct(x.healing||0,'healing'),pct(x.supplies,'supplies')]))+'</section>';
+  if(hours>0)h+='<section><h2>Por hora ('+Math.round(mins)+' min de hunt)</h2>'+table(['Indicador','Valor'],[['Loot',sum('loot')],['Supplies',sum('supplies')],[word,bal],[word+' por jogador',bal/n],['Dano',sum('damage')]].map(r=>[r[0],fmt(r[1]/hours)]))+'</section>';
+  const use=sum('loot')?100*sum('supplies')/sum('loot'):0;
+  h+='<section><h2>Análise</h2><p>'+(use?'Os supplies consumiram '+use.toFixed(1).replace('.',',')+'% do loot. ':'')+'Economizar 10% em supplies, com o mesmo loot, melhoraria o resultado em '+fmt(sum('supplies')*.1)+' gp.</p>'+(bal!==t.balance?'<p class="bad">A soma dos jogadores difere do total informado. Confira se colou tudo.</p>':'')+(bal%n?'<p>A divisão não é exata; sobram poucos gp de arredondamento.</p>':'')+'<button id="copy">Copiar resumo</button></section>';
+  report=word+' da hunt: '+fmt(bal)+' gp\nCada um: '+fmt(share)+' gp'+tr.map(x=>'\n'+x.from+': transfer '+x.v+' to '+x.to).join('');
+  $('out').innerHTML=h;
+  $('copy').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText(report);b.textContent='Resumo copiado'}catch(_){const c=document.createElement('textarea');c.value=report;b.after(c);c.select();b.textContent='Selecione e copie abaixo'}};
+}
+$('go').onclick=render;
+$('out').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-copy]');if(!b)return;
+  const label=b.dataset.label||(b.dataset.label=b.textContent);
+  try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copiado ✓';setTimeout(()=>b.textContent=label,1500)}
+  catch(_){let c=b.parentNode.querySelector('input');if(!c){c=document.createElement('input');c.readOnly=true;b.parentNode.append(c)}c.value=b.dataset.copy;c.select();b.textContent='Copie do campo abaixo'}
+});
+$('clear').onclick=()=>{$('in').value='';$('out').innerHTML='';$('in').focus()};
+</script>
+</body>
+</html>
