@@ -74,7 +74,7 @@ function montarTopo() {
           <img src="${raiz}assets/avatar.webp" alt="" width="200" height="200">
           <span class="cab-live">LIVE</span>
         </span>
-        <img class="cab-logo" src="${raiz}assets/logo-nome.webp" alt="oPotiguarTV" width="900" height="197">
+        <img class="cab-logo" src="${raiz}assets/logo-nome.webp" alt="oPotiguarTV" width="760" height="257">
       </a>
       <p class="cab-sub">Lives diárias de RubinOT, com hunts, quests e muita resenha!</p>
     </div>`;
