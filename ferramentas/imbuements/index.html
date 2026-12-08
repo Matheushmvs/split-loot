@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imbuements · oPotiguarTV</title>
+<meta name="description" content="Todos os imbuements de Tibia: efeito de cada tier, materiais e calculadora de custo com os preços do seu market, comparando itens e gold tokens.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238b5cf6'/%3E%3Cpath d='M18 5 8 18h7l-2 9 11-14h-7l1-8z' fill='%23ffd978'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+.barra-imb{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:22px}
+.campo{display:flex;align-items:center;gap:8px;background:rgba(20,20,31,.85);border:1px solid var(--line-2);border-radius:12px;padding:0 12px;height:44px}
+.campo input{background:none;border:0;color:var(--text);font:inherit;font-size:.95rem;outline:none;width:100%}
+.campo:focus-within{border-color:var(--roxo)}
+.campo.busca{flex:1;min-width:220px}
+.campo.token{width:250px}
+.campo label{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.campo .gp{font-size:.8rem;color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{padding:7px 14px;border-radius:99px;border:1px solid var(--line-2);background:rgba(20,20,31,.6);color:var(--muted);font:500 .88rem "Inter",sans-serif;cursor:pointer}
+.chip.ativo{background:var(--roxo);border-color:transparent;color:#fff}
+.taxas{margin-top:14px;background:rgba(20,20,31,.6);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.taxas summary{cursor:pointer;font-weight:600;font-size:.9rem;color:var(--muted)}
+.taxas-grade{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.taxas p{font-size:.8rem;color:var(--muted);margin-top:10px}
+
+.lista-imb{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:22px}
+.imb{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;background:rgba(20,20,31,.82);border:1px solid var(--line);cursor:pointer;text-align:left;color:var(--text);font:inherit;transition:border-color .15s,transform .15s}
+.imb:hover{border-color:rgba(139,92,246,.5);transform:translateY(-1px)}
+.imb .sigla{width:44px;height:44px;border-radius:11px;display:grid;place-items:center;font:700 1rem "Outfit",sans-serif;flex:none}
+.imb .txt{flex:1;min-width:0}
+.imb .txt b{display:block;font-weight:600}
+.imb .txt span{font-size:.82rem;color:var(--muted)}
+.imb .custo{text-align:right;font-weight:700;color:var(--ouro);white-space:nowrap}
+.imb .custo small{display:block;font-size:.7rem;font-weight:500;color:var(--muted)}
+.c-ataque{background:rgba(239,68,68,.15);color:#fca5a5}
+.c-defesa{background:rgba(59,130,246,.15);color:#93c5fd}
+.c-suporte{background:rgba(74,222,128,.13);color:#86efac}
+.c-skill{background:rgba(245,192,74,.14);color:var(--ouro)}
+
+/* detalhe */
+.fundo-modal{position:fixed;inset:0;z-index:90;background:rgba(5,5,12,.7);backdrop-filter:blur(4px);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto}
+.fundo-modal.on{display:flex}
+.modal{width:100%;max-width:640px;background:var(--card-2);border:1px solid var(--line-2);border-radius:18px;padding:24px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.modal-topo{display:flex;align-items:center;gap:14px}
+.modal-topo h2{font-size:1.5rem}
+.modal-topo .fechar{margin-left:auto;background:none;border:1px solid var(--line-2);color:var(--text);width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:1.1rem}
+.tag-cat{display:inline-block;font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:99px;margin-right:6px}
+.aplica{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+.tier{padding:10px;border-radius:12px;border:1px solid var(--line-2);background:transparent;color:var(--muted);cursor:pointer;font:inherit;text-align:center}
+.tier b{display:block;color:var(--text);font-size:.95rem}
+.tier span{font-size:.8rem;color:var(--ouro)}
+.tier.ativo{border-color:var(--roxo);background:var(--roxo-fundo)}
+.efeito{margin-top:16px;padding:12px 14px;border-radius:12px;background:rgba(139,92,246,.1);font-weight:600}
+.mat{margin-top:16px}
+.mat-linha{display:grid;grid-template-columns:1fr 150px 110px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.mat-linha .nome{text-transform:capitalize}
+.mat-linha .nome small{color:var(--muted);text-transform:none}
+.mat-linha .campo{height:38px}
+.mat-linha .sub{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.comparar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.opcao{padding:14px;border-radius:12px;border:1px solid var(--line-2)}
+.opcao.melhor{border-color:var(--ok);background:rgba(74,222,128,.08)}
+.opcao small{display:block;color:var(--muted);font-size:.78rem}
+.opcao b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.opcao em{display:block;font-style:normal;font-size:.78rem;color:var(--ok);margin-top:4px}
+.total{margin-top:14px;display:flex;justify-content:space-between;align-items:baseline;padding:14px;border-radius:12px;background:rgba(245,192,74,.1)}
+.total b{font:700 1.5rem "Outfit",sans-serif;color:var(--ouro)}
+.nota{font-size:.8rem;color:var(--muted);margin-top:12px}
+@media (max-width:720px){
+  .lista-imb{grid-template-columns:1fr}
+  .campo.token{width:100%}
+  .taxas-grade{grid-template-columns:1fr}
+  .mat-linha{grid-template-columns:1fr 120px}
+  .mat-linha .sub{grid-column:1/-1;text-align:left}
+  .modal{padding:18px}
+}
+</style>
+</head>
+<body data-raiz="../../" data-pagina="ferramentas">
+<main>
+  <section class="cabecalho-pagina">
+    <div class="wrap">
+      <div class="trilha"><a href="../../">Início</a> › <a href="../">Ferramentas</a> › Imbuements</div>
+      <h1>Imbuements</h1>
+      <p class="muted">Todos os imbuements: o que cada tier faz, os materiais e quanto custa no seu servidor. Coloque os preços do market e veja se compensa comprar os itens ou usar gold tokens.</p>
+
+      <div class="barra-imb">
+        <div class="campo busca"><input id="busca" type="search" placeholder="Buscar imbuement, efeito ou material…" autocomplete="off"></div>
+        <div class="campo token"><label for="precoToken">Gold Token</label><input id="precoToken" inputmode="numeric" placeholder="preço"><span class="gp">gp</span></div>
+      </div>
+      <div class="chips" id="chips">
+        <button class="chip ativo" data-cat="">Todos</button>
+        <button class="chip" data-cat="ataque">Ataque</button>
+        <button class="chip" data-cat="defesa">Defesa</button>
+        <button class="chip" data-cat="skill">Skill</button>
+        <button class="chip" data-cat="suporte">Suporte</button>
+      </div>
+      <details class="taxas">
+        <summary>Taxa do imbuing (cobrada pelo shrine)</summary>
+        <div class="taxas-grade">
+          <div class="campo"><label for="taxa0">Basic</label><input id="taxa0" inputmode="numeric"></div>
+          <div class="campo"><label for="taxa1">Intricate</label><input id="taxa1" inputmode="numeric"></div>
+          <div class="campo"><label for="taxa2">Powerful</label><input id="taxa2" inputmode="numeric"></div>
+        </div>
+        <p>Valores do Tibia global. Se no seu servidor for diferente, é só mudar aqui. Tudo fica salvo no seu navegador.</p>
+      </details>
+
+      <div class="lista-imb" id="lista"></div>
+    </div>
+  </section>
+</main>
+
+<div class="fundo-modal" id="fundoModal"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+
+<script src="../../assets/site.js"></script>
+<script>
+(() => {
+  /* Dados: projeto open-source Canary (GPL-2.0). [nome, tipo, elemento, [efeito por tier], [[material, qtd], ...]]
+     O tier 1 usa o 1º material, o tier 2 os dois primeiros e o tier 3 os três. */
+  const IMB = [["Scorch","damage","fire",[10,25,50],[["fiery heart",25],["green dragon scale",5],["demon horn",5]]],["Venom","damage","earth",[10,25,50],[["swamp grass",25],["poisonous slime",20],["slime heart",2]]],["Frost","damage","ice",[10,25,50],[["frosty heart",25],["seacrest hair",10],["polar bear paw",5]]],["Electrify","damage","energy",[10,25,50],[["rorc feather",25],["peacock feather fan",5],["energy vein",1]]],["Reap","damage","death",[10,25,50],[["pile of grave earth",25],["demonic skeletal hand",20],["petrified scream",5]]],["Vampirism","lifeleech","",[5,10,25],[["vampire teeth",25],["bloody pincers",15],["piece of dead brain",5]]],["Void","manaleech","",[3,5,8],[["rope belt",25],["silencer claws",25],["some grimeleech wings",5]]],["Strike","critical","",[15,25,50],[["protective charm",20],["sabretooth",25],["vexclaw talon",5]]],["Lich Shroud","reduction","death",[2,5,10],[["flask of embalming fluid",25],["gloom wolf fur",20],["mystical hourglass",5]]],["Snake Skin","reduction","earth",[3,8,15],[["piece of swampling wood",25],["snake skin",20],["brimstone fangs",10]]],["Dragon Hide","reduction","fire",[3,8,15],[["green dragon leather",20],["blazing bone",10],["draken sulphur",5]]],["Quara Scale","reduction","ice",[3,8,15],[["winter wolf fur",25],["thick fur",15],["deepling warts",10]]],["Cloud Fabric","reduction","energy",[3,8,15],[["wyvern talisman",20],["crawler head plating",15],["wyrm scale",10]]],["Demon Presence","reduction","holy",[3,8,15],[["cultish robe",25],["cultish mask",25],["hellspawn tail",20]]],["Swiftness","speed","",[10,15,30],[["damselfly wing",15],["compass",25],["waspoid wing",20]]],["Vibrancy","paralysis","",[15,25,50],[["wereboar hooves",20],["crystallized anger",15],["quill",5]]],["Chop","axe","",[1,2,4],[["orc tooth",20],["battle stone",25],["moohtant horn",20]]],["Slash","sword","",[1,2,4],[["lion's mane",25],["mooh'tah shell",25],["war crystal",5]]],["Bash","club","",[1,2,4],[["cyclops toe",20],["ogre nose ring",15],["warmaster's wristguards",10]]],["Precision","distance","",[1,2,4],[["elven scouting glass",25],["elven hoof",20],["metal spike",10]]],["Blockade","shield","",[1,2,4],[["piece of scarab shell",20],["brimstone shell",25],["frazzle skin",25]]],["Epiphany","magicpoints","",[1,2,4],[["elvish talisman",25],["broken shamanic staff",15],["strand of medusa hair",15]]],["Punch","fist","",[1,2,4],[["tarantula egg",25],["mantassin tail",20],["gold-brocaded cloth",15]]],["Featherweight","capacity","",[3,8,15],[["fairy wings",20],["little bowl of myrrh",10],["goosebump leather",5]]]];
+
+  const TIERS = ["Basic", "Intricate", "Powerful"];
+  const TOKENS = [2, 4, 6];                       // gold tokens por tier
+  const TAXA_PADRAO = [7500, 60000, 250000];      // Tibia global
+  const ELEM = { fire: "fogo", earth: "terra", ice: "gelo", energy: "energia", death: "morte", holy: "sagrado" };
+  const SKILL = { axe: "Axe Fighting", sword: "Sword Fighting", club: "Club Fighting", distance: "Distance Fighting", shield: "Shielding", magicpoints: "Magic Level", fist: "Fist Fighting" };
+  const CAT = { damage: "ataque", lifeleech: "ataque", manaleech: "ataque", critical: "ataque", reduction: "defesa", speed: "suporte", paralysis: "suporte", capacity: "suporte" };
+  const NOME_CAT = { ataque: "Ataque", defesa: "Defesa", suporte: "Suporte", skill: "Skill" };
+  const APLICA = {
+    damage: "Espadas, machados, clavas, armas de punho, arcos e bestas",
+    lifeleech: "Armaduras e todas as armas (inclusive wands e rods)",
+    manaleech: "Capacetes e todas as armas (inclusive wands e rods)",
+    critical: "Armas corpo a corpo, arcos e bestas",
+    reduction: "Armaduras",
+    speed: "Botas", paralysis: "Botas", capacity: "Mochilas",
+    axe: "Machados e capacetes", sword: "Espadas e capacetes", club: "Clavas e capacetes",
+    distance: "Arcos, bestas e capacetes", shield: "Escudos, spellbooks e capacetes",
+    magicpoints: "Wands, rods, spellbooks e capacetes", fist: "Armas de punho e capacetes",
+  };
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+  const fmt = n => Math.round(n).toLocaleString("pt-BR");
+  const curto = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(".", ",") + "kk" : n >= 1e3 ? Math.round(n / 1e3) + "k" : fmt(n);
+  const num = v => { const n = parseInt(String(v).replace(/\D/g, ""), 10); return Number.isFinite(n) ? n : 0; };
+
+  const cat = d => CAT[d[1]] || "skill";
+  function resumo(d) {
+    const k = d[1], e = ELEM[d[2]];
+    return k === "damage" ? "Dano de " + e : k === "reduction" ? "Proteção de " + e : k === "lifeleech" ? "Absorção de vida"
+      : k === "manaleech" ? "Absorção de mana" : k === "critical" ? "Dano crítico" : k === "speed" ? "Velocidade"
+      : k === "paralysis" ? "Remoção de paralisia" : k === "capacity" ? "Capacidade" : SKILL[k];
+  }
+  function efeito(d, t) {
+    const v = d[3][t], k = d[1], e = ELEM[d[2]];
+    switch (k) {
+      case "damage": return "Converte " + v + "% do dano físico em dano de " + e;
+      case "reduction": return "+" + v + "% de proteção contra " + e;
+      case "lifeleech": return "+" + v + "% de absorção de vida";
+      case "manaleech": return "+" + v + "% de absorção de mana";
+      case "critical": return "10% de chance de crítico, com +" + v + "% de dano";
+      case "speed": return "+" + v + " de velocidade";
+      case "paralysis": return v + "% de chance de remover paralisia";
+      case "capacity": return "+" + v + "% de capacidade";
+      default: return "+" + v + " de " + SKILL[k];
+    }
+  }
+
+  // preços salvos neste navegador
+  let precos = {}, taxas = TAXA_PADRAO.slice();
+  try { precos = JSON.parse(localStorage.getItem("opotiguar-imbu-precos")) || {}; } catch (e) {}
+  try { const t = JSON.parse(localStorage.getItem("opotiguar-imbu-taxas")); if (Array.isArray(t) && t.length === 3) taxas = t; } catch (e) {}
+  const salvar = () => { try { localStorage.setItem("opotiguar-imbu-precos", JSON.stringify(precos)); localStorage.setItem("opotiguar-imbu-taxas", JSON.stringify(taxas)); } catch (e) {} };
+
+  // custo de um tier: compara itens x gold tokens
+  function custo(d, t) {
+    const mats = d[4].slice(0, t + 1);
+    const faltam = mats.filter(([m]) => !precos[m]).length;
+    const itens = mats.reduce((a, [m, q]) => a + q * (precos[m] || 0), 0);
+    const token = precos["gold token"] || 0;
+    const tokens = token ? TOKENS[t] * token : 0;
+    let melhor = null;
+    if (!faltam && token) melhor = itens <= tokens ? "itens" : "tokens";
+    else if (!faltam) melhor = "itens";
+    else if (token) melhor = "tokens";
+    const material = melhor === "itens" ? itens : melhor === "tokens" ? tokens : 0;
+    return { mats, faltam, itens, tokens, melhor, total: melhor ? material + taxas[t] : 0 };
+  }
+
+  // ---------- lista ----------
+  let filtroCat = "";
+  function render() {
+    const q = $("busca").value.trim().toLowerCase();
+    const r = IMB.filter(d => (!filtroCat || cat(d) === filtroCat) &&
+      (!q || d[0].toLowerCase().includes(q) || resumo(d).toLowerCase().includes(q) || d[4].some(([m]) => m.includes(q))));
+    $("lista").innerHTML = r.length ? r.map(d => {
+      const c = custo(d, 2), ct = cat(d);
+      return '<button class="imb" data-n="' + esc(d[0]) + '"><span class="sigla c-' + ct + '">' + d[0].slice(0, 2) + '</span>' +
+        '<span class="txt"><b>' + esc(d[0]) + '</b><span>' + resumo(d) + '</span></span>' +
+        '<span class="custo">' + (c.melhor ? curto(c.total) : "—") + '<small>Powerful' + (c.melhor ? ' · ' + c.melhor : '') + '</small></span></button>';
+    }).join("") : '<p class="muted">Nenhum imbuement encontrado.</p>';
+  }
+
+  // ---------- detalhe ----------
+  let atual = null, tierAtual = 2;
+  function abrir(nome) {
+    atual = IMB.find(d => d[0] === nome);
+    tierAtual = 2;
+    desenharModal();
+    $("fundoModal").classList.add("on");
+    document.body.style.overflow = "hidden";
+  }
+  function fechar() { $("fundoModal").classList.remove("on"); document.body.style.overflow = ""; atual = null; render(); }
+
+  function desenharModal() {
+    const d = atual, ct = cat(d), c = custo(d, tierAtual);
+    const tiers = TIERS.map((n, t) => {
+      const ci = custo(d, t);
+      return '<button class="tier' + (t === tierAtual ? " ativo" : "") + '" data-t="' + t + '"><b>' + n + '</b><span>' + (ci.melhor ? fmt(ci.total) + " gp" : "defina preços") + "</span></button>";
+    }).join("");
+    const linhas = c.mats.map(([m, q]) =>
+      '<div class="mat-linha"><span class="nome">' + esc(m) + ' <small>× ' + q + '</small></span>' +
+      '<div class="campo"><input data-item="' + esc(m) + '" inputmode="numeric" placeholder="preço un." value="' + (precos[m] ? fmt(precos[m]) : "") + '"><span class="gp">gp</span></div>' +
+      '<span class="sub" data-sub="' + esc(m) + '">' + (precos[m] ? fmt(q * precos[m]) + " gp" : "—") + "</span></div>").join("");
+    $("modal").innerHTML =
+      '<div class="modal-topo"><span class="sigla c-' + ct + '" style="width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font:700 1.1rem Outfit,sans-serif">' + d[0].slice(0, 2) + '</span>' +
+      '<div><h2>' + esc(d[0]) + '</h2><span class="tag-cat c-' + ct + '">' + NOME_CAT[ct] + '</span><span class="muted" style="font-size:.85rem">' + resumo(d) + '</span></div>' +
+      '<button class="fechar" id="fechar" aria-label="Fechar">✕</button></div>' +
+      '<p class="aplica"><b>Aplica em:</b> ' + APLICA[d[1]] + '</p>' +
+      '<div class="tiers">' + tiers + '</div>' +
+      '<div class="efeito">' + efeito(d, tierAtual) + '</div>' +
+      '<div class="mat"><div class="sub" style="color:var(--muted);font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase">Materiais do ' + TIERS[tierAtual] + '</div>' + linhas + '</div>' +
+      '<div id="resultado"></div>' +
+      '<p class="nota">Os preços ficam salvos neste navegador e valem para todos os imbuements. O preço do Gold Token fica no topo da página.</p>';
+    desenharResultado();
+  }
+
+  function desenharResultado() {
+    const c = custo(atual, tierAtual), t = tierAtual;
+    const token = precos["gold token"] || 0;
+    const opItens = '<div class="opcao' + (c.melhor === "itens" && token && !c.faltam ? " melhor" : "") + '"><small>Comprar os itens</small><b>' +
+      (c.faltam ? "faltam " + c.faltam + " preço" + (c.faltam > 1 ? "s" : "") : fmt(c.itens) + " gp") + '</b>' +
+      (c.melhor === "itens" && token && !c.faltam ? "<em>Mais barato · economia de " + fmt(c.tokens - c.itens) + " gp</em>" : "") + "</div>";
+    const opTokens = '<div class="opcao' + (c.melhor === "tokens" && !c.faltam ? " melhor" : "") + '"><small>' + TOKENS[t] + ' Gold Tokens</small><b>' +
+      (token ? fmt(c.tokens) + " gp" : "sem preço do token") + '</b>' +
+      (c.melhor === "tokens" && !c.faltam ? "<em>Mais barato · economia de " + fmt(c.itens - c.tokens) + " gp</em>" : "") + "</div>";
+    $("resultado").innerHTML = '<div class="comparar">' + opItens + opTokens + '</div>' +
+      '<div class="total"><span>Custo total (com taxa de ' + fmt(taxas[t]) + ' gp)</span><b>' + (c.melhor ? fmt(c.total) + " gp" : "—") + '</b></div>';
+    // atualiza também os valores dos tiers
+    document.querySelectorAll("#modal .tier").forEach(b => {
+      const ci = custo(atual, +b.dataset.t);
+      b.querySelector("span").textContent = ci.melhor ? fmt(ci.total) + " gp" : "defina preços";
+    });
+  }
+
+  // ---------- eventos ----------
+  $("lista").addEventListener("click", e => { const b = e.target.closest(".imb"); if (b) abrir(b.dataset.n); });
+  $("fundoModal").addEventListener("click", e => { if (e.target.id === "fundoModal" || e.target.closest("#fechar")) fechar(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && atual) fechar(); });
+  $("modal").addEventListener("click", e => { const b = e.target.closest(".tier"); if (b) { tierAtual = +b.dataset.t; desenharModal(); } });
+  $("modal").addEventListener("input", e => {
+    const i = e.target.closest("input[data-item]"); if (!i) return;
+    const m = i.dataset.item, v = num(i.value);
+    v ? precos[m] = v : delete precos[m];
+    salvar();
+    const linha = atual[4].find(x => x[0] === m);
+    const sub = [...document.querySelectorAll("#modal [data-sub]")].find(s => s.dataset.sub === m);
+    if (sub) sub.textContent = v ? fmt(v * linha[1]) + " gp" : "—";
+    desenharResultado();
+  });
+  $("modal").addEventListener("change", e => { const i = e.target.closest("input[data-item]"); if (i && num(i.value)) i.value = fmt(num(i.value)); });
+
+  $("busca").addEventListener("input", render);
+  $("chips").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    filtroCat = b.dataset.cat;
+    document.querySelectorAll(".chip").forEach(x => x.classList.toggle("ativo", x === b));
+    render();
+  });
+  const tk = $("precoToken");
+  if (precos["gold token"]) tk.value = fmt(precos["gold token"]);
+  tk.addEventListener("input", () => { const v = num(tk.value); v ? precos["gold token"] = v : delete precos["gold token"]; salvar(); render(); });
+  tk.addEventListener("change", () => { if (num(tk.value)) tk.value = fmt(num(tk.value)); });
+  [0, 1, 2].forEach(t => {
+    const el = $("taxa" + t);
+    el.value = fmt(taxas[t]);
+    el.addEventListener("input", () => { taxas[t] = num(el.value); salvar(); render(); });
+    el.addEventListener("change", () => { el.value = fmt(taxas[t]); });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
