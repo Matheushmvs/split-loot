@@ -108,7 +108,7 @@ a.rede-topo:hover{color:var(--text);background:rgba(255,255,255,.06)}
 .lateral a:hover{color:var(--text);background:rgba(255,255,255,.04)}
 .lateral a.ativo{color:var(--text);background:var(--roxo-fundo)}
 .lateral a.ativo svg{stroke:var(--roxo-2)}
-.lateral a.sub{padding:8px 12px 8px 22px;font-size:.88rem}
+.lateral a.sub{padding:8px 12px 8px 22px;font-size:.88rem;font-weight:500;letter-spacing:0;text-transform:none}
 .lateral a.sub svg{width:16px;height:16px}
 .lateral-fundo{display:none}
 .com-lateral main,.com-lateral .rodape{margin-left:var(--lateral)}
