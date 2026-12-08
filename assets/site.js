@@ -83,29 +83,48 @@ function montarRodape() {
 }
 
 /* ---------- Status da live ---------- */
-async function checarLive() {
+let statusPeloPlayer = false;   // o player oficial da Twitch tem prioridade
+
+function marcarLive(aoVivo) {
+  document.body.classList.toggle("ao-vivo", aoVivo);
   const texto = document.querySelector("[data-status-live]");
+  if (texto) texto.textContent = aoVivo ? "Ao vivo agora na Twitch" : "Offline no momento · siga para ser avisado";
+}
+
+// Usado nas páginas sem player (pode atrasar alguns minutos)
+async function checarLive() {
   try {
-    const r = await fetch("https://decapi.me/twitch/uptime/" + CONFIG.canalTwitch, { cache: "no-store" });
+    const r = await fetch("https://decapi.me/twitch/uptime/" + CONFIG.canalTwitch + "?t=" + Date.now(), { cache: "no-store" });
     const t = (await r.text()).toLowerCase();
-    const aoVivo = r.ok && !t.includes("offline") && !t.includes("error") && !t.includes("not found");
-    document.body.classList.toggle("ao-vivo", aoVivo);
-    if (texto) texto.textContent = aoVivo ? "Ao vivo agora na Twitch" : "Offline no momento · siga para ser avisado";
-  } catch (e) {
-    if (texto) texto.textContent = "Lives na Twitch";
-  }
+    if (statusPeloPlayer || !r.ok || t.includes("error") || t.includes("not found")) return;
+    marcarLive(!t.includes("offline"));
+  } catch (e) { /* sem status: o site continua funcionando */ }
 }
 
 /* ---------- Player da Twitch ---------- */
 function montarPlayer() {
   const caixa = document.querySelector("[data-player]");
-  if (!caixa) return;
+  if (!caixa) return false;
   const host = location.hostname;
   if (!host) {
     caixa.innerHTML = `<div style="position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:20px">O player da Twitch aparece quando o site estiver online.</div>`;
-    return;
+    return false;
   }
-  caixa.innerHTML = `<iframe src="https://player.twitch.tv/?channel=${CONFIG.canalTwitch}&parent=${host}&muted=true&autoplay=false" allowfullscreen title="Live do oPotiguarTV na Twitch"></iframe>`;
+  caixa.innerHTML = `<div id="twitch-player" style="position:absolute;inset:0"></div>`;
+  const s = document.createElement("script");
+  s.src = "https://player.twitch.tv/js/embed/v1.js";
+  s.onload = () => {
+    const player = new Twitch.Player("twitch-player", {
+      channel: CONFIG.canalTwitch, parent: [host],
+      width: "100%", height: "100%", muted: true, autoplay: true,
+    });
+    // Eventos oficiais do player: avisam na hora quando a live entra ou cai
+    player.addEventListener(Twitch.Player.ONLINE, () => { statusPeloPlayer = true; marcarLive(true); });
+    player.addEventListener(Twitch.Player.OFFLINE, () => { statusPeloPlayer = true; marcarLive(false); });
+    player.addEventListener(Twitch.Player.PLAYING, () => { statusPeloPlayer = true; marcarLive(true); });
+  };
+  document.head.append(s);
+  return true;
 }
 
 /* ---------- Vídeos ---------- */
@@ -160,3 +179,4 @@ montarVideos();
 preencherLinks();
 ativarFiltros();
 checarLive();
+setInterval(() => { if (!statusPeloPlayer) checarLive(); }, 120000);
