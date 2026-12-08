@@ -148,7 +148,7 @@ function montarRodape() {
   rodape.className = "rodape";
   rodape.innerHTML = `
     <div class="wrap">
-      <span>© ${new Date().getFullYear()} oPotiguarTV · Conteúdo de fã, sem ligação oficial com o RubinOT.</span>
+      <span>© ${new Date().getFullYear()} oPotiguarTV · Criado por Matheus Vianna.</span>
       <nav>
         <a href="${urlTwitch}" target="_blank" rel="noopener">Twitch</a>${yt}
         <a href="${CONFIG.rubinot}" target="_blank" rel="noopener">RubinOT</a>
