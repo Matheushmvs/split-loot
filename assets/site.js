@@ -1,23 +1,19 @@
 /* =========================================================
    oPotiguarTV — CONFIGURAÇÃO DO SITE
-   Edite só este bloco para trocar links, vídeos e agenda.
+   Edite só este bloco para trocar links e vídeos.
    ========================================================= */
 const CONFIG = {
   canalTwitch: "opotiguartv",
   youtube: "",                 // ex.: "https://www.youtube.com/@opotiguartv"  (vazio = "em breve")
   rubinot: "https://rubinot.com.br",
 
+  // Login com a Twitch: cole aqui o Client ID do app criado em dev.twitch.tv/console
+  twitchClientId: "",
+
   // Vídeos em destaque na página inicial.
   // Pegue o ID no link do YouTube: youtube.com/watch?v=ESTE_E_O_ID
   videos: [
     // { id: "dQw4w9WgXcQ", titulo: "Nome do vídeo", tipo: "Hunt" },
-  ],
-
-  // Agenda das lives (aparece na página Sobre)
-  agenda: [
-    ["Segunda a sexta", "a definir"],
-    ["Sábado", "a definir"],
-    ["Domingo", "folga"],
   ],
 };
 
@@ -25,7 +21,9 @@ const CONFIG = {
    Daqui para baixo é o funcionamento do site.
    ========================================================= */
 const raiz = document.body.dataset.raiz || "./";
-const pagina = document.body.dataset.pagina || "";
+const urlRaiz = new URL(raiz, location.href).href;
+const urlTwitch = "https://twitch.tv/" + CONFIG.canalTwitch;
+const escTexto = s => String(s).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
 
 const ICONES = {
   raio: '<svg viewBox="0 0 24 24"><path d="M13.5 2 4 14h6.5L9 22l11-13h-7l2.5-7z"/></svg>',
@@ -33,40 +31,74 @@ const ICONES = {
   youtube: '<svg viewBox="0 0 24 24"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15V9l5.8 3-5.8 3z"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
   menu: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  casa: '<svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg>',
+  ferramenta: '<svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>',
+  moeda: '<svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+  mapa: '<svg viewBox="0 0 24 24"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/><path d="M8 2v16M16 6v16"/></svg>',
+  livro: '<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
 };
 
-const LINKS = [
-  ["inicio", "Início", ""],
-  ["ferramentas", "Ferramentas", "ferramentas/"],
-  ["guias", "Guias", "guias/"],
-  ["sobre", "Sobre", "sobre/"],
+// Menu lateral: [nome, caminho, ícone, é subitem?]
+const MENU = [
+  ["Início", "", "casa"],
+  ["Ferramentas", "ferramentas/", "ferramenta"],
+  ["Analisador de hunt", "ferramentas/analisador-hunt/", "moeda", true],
+  ["Mapa de Tasks", "ferramentas/task-map/", "mapa", true],
+  ["Guias", "guias/", "livro"],
 ];
 
-const urlTwitch = "https://twitch.tv/" + CONFIG.canalTwitch;
-
-/* ---------- Topo e rodapé ---------- */
+/* ---------- Topo ---------- */
 function montarTopo() {
-  const menu = LINKS.map(([id, nome, href]) =>
-    `<a href="${raiz}${href}" class="${id === pagina ? "ativo" : ""}">${nome}</a>`).join("");
+  const yt = CONFIG.youtube
+    ? `<a class="rede-topo" href="${CONFIG.youtube}" target="_blank" rel="noopener" aria-label="YouTube" title="YouTube">${ICONES.youtube}</a>`
+    : `<span class="rede-topo off" title="YouTube em breve" aria-label="YouTube em breve">${ICONES.youtube}</span>`;
   const topo = document.createElement("header");
   topo.className = "topo";
   topo.innerHTML = `
-    <div class="wrap">
+    <div class="topo-in">
+      <button class="btn-menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="lateral">${ICONES.menu}</button>
       <a class="marca" href="${raiz}" aria-label="oPotiguarTV, início">
         <span class="raio">${ICONES.raio}</span><span>o<b>Potiguar</b>TV</span>
       </a>
-      <nav class="menu" id="menu">${menu}</nav>
-      <a class="selo-live" href="${urlTwitch}" target="_blank" rel="noopener">AO VIVO</a>
-      <button class="btn-menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu">${ICONES.menu}</button>
+      <div class="topo-dir">
+        <a class="selo-live" href="${urlTwitch}" target="_blank" rel="noopener">AO VIVO</a>
+        ${yt}
+        <a class="rede-topo" href="${urlTwitch}" target="_blank" rel="noopener" aria-label="Twitch" title="Twitch">${ICONES.twitch}</a>
+        <div class="conta" id="conta"></div>
+      </div>
     </div>`;
   document.body.prepend(topo);
-  const btn = topo.querySelector(".btn-menu");
-  btn.addEventListener("click", () => {
-    const aberto = topo.querySelector(".menu").classList.toggle("aberto");
-    btn.setAttribute("aria-expanded", aberto);
-  });
 }
 
+/* ---------- Menu lateral ---------- */
+function montarLateral() {
+  const aqui = location.pathname.replace(/index\.html$/, "");
+  const itens = MENU.map(([nome, href, icone, sub]) => {
+    const alvo = new URL(raiz + href, location.href).pathname;
+    const ativo = alvo === aqui;
+    return `<a href="${raiz}${href}" class="${sub ? "sub" : ""}${ativo ? " ativo" : ""}"${ativo ? ' aria-current="page"' : ""}>${ICONES[icone]}<span>${nome}</span></a>`;
+  }).join("");
+  const lateral = document.createElement("nav");
+  lateral.className = "lateral";
+  lateral.id = "lateral";
+  lateral.setAttribute("aria-label", "Menu do site");
+  lateral.innerHTML = `<div class="lateral-titulo">Navegação</div>${itens}`;
+  const fundo = document.createElement("div");
+  fundo.className = "lateral-fundo";
+  document.body.classList.add("com-lateral");
+  document.body.append(lateral, fundo);
+
+  const btn = document.querySelector(".btn-menu");
+  const alternar = abrir => {
+    document.body.classList.toggle("menu-aberto", abrir);
+    btn.setAttribute("aria-expanded", abrir);
+  };
+  btn.addEventListener("click", () => alternar(!document.body.classList.contains("menu-aberto")));
+  fundo.addEventListener("click", () => alternar(false));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") alternar(false); });
+}
+
+/* ---------- Rodapé ---------- */
 function montarRodape() {
   const yt = CONFIG.youtube ? `<a href="${CONFIG.youtube}" target="_blank" rel="noopener">YouTube</a>` : "";
   const rodape = document.createElement("footer");
@@ -80,6 +112,108 @@ function montarRodape() {
       </nav>
     </div>`;
   document.body.append(rodape);
+}
+
+/* ---------- Login com a Twitch ----------
+   Usa o login oficial da Twitch (a senha nunca passa por este site).
+   O acesso fica salvo só neste navegador. */
+const CHAVE_CONTA = "opotiguar-twitch";
+let usuarioTwitch = null;
+
+function lerConta() { try { return JSON.parse(localStorage.getItem(CHAVE_CONTA)); } catch (e) { return null; } }
+function gravarConta(c) { try { c ? localStorage.setItem(CHAVE_CONTA, JSON.stringify(c)) : localStorage.removeItem(CHAVE_CONTA); } catch (e) {} }
+
+function entrarTwitch() {
+  if (!CONFIG.twitchClientId) { aviso("O login com a Twitch será ativado em breve."); return; }
+  const estado = crypto.getRandomValues(new Uint32Array(4)).join("-");
+  try { sessionStorage.setItem("opotiguar-estado", estado); sessionStorage.setItem("opotiguar-voltar", location.href); } catch (e) {}
+  const p = new URLSearchParams({
+    response_type: "token", client_id: CONFIG.twitchClientId, redirect_uri: urlRaiz,
+    scope: "user:read:follows", state: estado, force_verify: "false",
+  });
+  location.href = "https://id.twitch.tv/oauth2/authorize?" + p;
+}
+
+async function sairTwitch() {
+  const c = lerConta();
+  gravarConta(null);
+  usuarioTwitch = null;
+  if (c && CONFIG.twitchClientId) {
+    fetch("https://id.twitch.tv/oauth2/revoke", { method: "POST", body: new URLSearchParams({ client_id: CONFIG.twitchClientId, token: c.token }) }).catch(() => {});
+  }
+  desenharConta();
+}
+
+async function apiTwitch(caminho, token) {
+  const r = await fetch("https://api.twitch.tv/helix/" + caminho, { headers: { "Client-Id": CONFIG.twitchClientId, Authorization: "Bearer " + token } });
+  if (!r.ok) throw new Error(r.status);
+  return (await r.json()).data || [];
+}
+
+async function iniciarConta() {
+  // 1) Voltando do login da Twitch?
+  if (location.hash.includes("access_token=")) {
+    const h = new URLSearchParams(location.hash.slice(1));
+    let estado = null, voltar = null;
+    try { estado = sessionStorage.getItem("opotiguar-estado"); voltar = sessionStorage.getItem("opotiguar-voltar"); sessionStorage.removeItem("opotiguar-estado"); } catch (e) {}
+    history.replaceState(null, "", location.pathname + location.search);
+    if (estado && h.get("state") === estado) {
+      gravarConta({ token: h.get("access_token") });
+      if (voltar && voltar.split("#")[0] !== location.href.split("#")[0]) { location.replace(voltar); return; }
+    }
+  }
+  // 2) Confere se o acesso salvo ainda vale e busca nome e foto
+  const c = lerConta();
+  if (c && c.token && CONFIG.twitchClientId) {
+    try {
+      const v = await fetch("https://id.twitch.tv/oauth2/validate", { headers: { Authorization: "OAuth " + c.token } });
+      if (!v.ok) throw new Error("expirado");
+      const info = await v.json();
+      if (!c.nome || c.id !== info.user_id) {
+        const [u] = await apiTwitch("users?id=" + info.user_id, c.token);
+        Object.assign(c, { id: info.user_id, login: u.login, nome: u.display_name, foto: u.profile_image_url });
+      }
+      try {
+        if (!c.canalId) { const [canal] = await apiTwitch("users?login=" + CONFIG.canalTwitch, c.token); c.canalId = canal && canal.id; }
+        if (c.canalId) c.segue = (await apiTwitch("channels/followed?user_id=" + c.id + "&broadcaster_id=" + c.canalId, c.token)).length > 0;
+      } catch (e) {}
+      gravarConta(c);
+      usuarioTwitch = c;
+    } catch (e) { gravarConta(null); }
+  }
+  desenharConta();
+}
+
+function desenharConta() {
+  const caixa = document.getElementById("conta");
+  if (!caixa) return;
+  const u = usuarioTwitch;
+  if (!u) {
+    caixa.innerHTML = `<button class="btn-entrar" id="btnEntrar">${ICONES.twitch}<span>Entrar com a Twitch</span></button>`;
+    caixa.querySelector("#btnEntrar").addEventListener("click", entrarTwitch);
+    return;
+  }
+  const foto = u.foto ? `<img src="${escTexto(u.foto)}" alt="">` : `<span class="sem-foto">${escTexto((u.nome || "?")[0])}</span>`;
+  caixa.innerHTML = `
+    <button class="usuario" id="btnUsuario" aria-expanded="false">${foto}<span>${escTexto(u.nome)}</span></button>
+    <div class="usuario-menu" id="menuUsuario" hidden>
+      <div class="usuario-info"><b>${escTexto(u.nome)}</b><small>${u.segue ? "Você segue o canal ✓" : "Você ainda não segue o canal"}</small></div>
+      ${u.segue ? "" : `<a href="${urlTwitch}" target="_blank" rel="noopener">Seguir na Twitch</a>`}
+      <button id="btnSair">Sair</button>
+    </div>`;
+  const btn = caixa.querySelector("#btnUsuario"), menu = caixa.querySelector("#menuUsuario");
+  btn.addEventListener("click", e => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", !menu.hidden); });
+  document.addEventListener("click", e => { if (!caixa.contains(e.target)) { menu.hidden = true; btn.setAttribute("aria-expanded", false); } });
+  caixa.querySelector("#btnSair").addEventListener("click", sairTwitch);
+}
+
+function aviso(texto) {
+  let t = document.querySelector(".aviso");
+  if (!t) { t = document.createElement("div"); t.className = "aviso"; t.setAttribute("role", "status"); document.body.append(t); }
+  t.textContent = texto;
+  t.classList.add("on");
+  clearTimeout(aviso.tempo);
+  aviso.tempo = setTimeout(() => t.classList.remove("on"), 3500);
 }
 
 /* ---------- Status da live ---------- */
@@ -131,7 +265,6 @@ function montarPlayer() {
 function montarVideos() {
   const lista = document.querySelector("[data-videos]");
   if (!lista) return;
-  const esc = s => String(s).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
   if (!CONFIG.videos.length) {
     lista.innerHTML = Array.from({ length: 3 }, () => `
       <div class="video">
@@ -141,13 +274,13 @@ function montarVideos() {
     return;
   }
   lista.innerHTML = CONFIG.videos.slice(0, 6).map(v => `
-    <a class="video" href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener">
-      <div class="thumb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg"></div>
-      <div class="info"><h3>${esc(v.titulo)}</h3><span>${esc(v.tipo || "Vídeo")}</span></div>
+    <a class="video" href="https://www.youtube.com/watch?v=${escTexto(v.id)}" target="_blank" rel="noopener">
+      <div class="thumb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${escTexto(v.id)}/hqdefault.jpg"></div>
+      <div class="info"><h3>${escTexto(v.titulo)}</h3><span>${escTexto(v.tipo || "Vídeo")}</span></div>
     </a>`).join("");
 }
 
-/* ---------- Links e agenda ---------- */
+/* ---------- Links ---------- */
 function preencherLinks() {
   document.querySelectorAll("[data-link='twitch']").forEach(a => { a.href = urlTwitch; });
   document.querySelectorAll("[data-link='rubinot']").forEach(a => { a.href = CONFIG.rubinot; });
@@ -155,8 +288,6 @@ function preencherLinks() {
     if (CONFIG.youtube) { a.href = CONFIG.youtube; }
     else { a.removeAttribute("href"); a.style.opacity = ".55"; a.style.pointerEvents = "none"; const s = a.querySelector("span"); if (s) s.textContent = "em breve"; }
   });
-  const agenda = document.querySelector("[data-agenda]");
-  if (agenda) agenda.innerHTML = CONFIG.agenda.map(([dia, hora]) => `<tr><td>${dia}</td><td>${hora}</td></tr>`).join("");
 }
 
 /* ---------- Filtros (Guias) ---------- */
@@ -173,10 +304,12 @@ function ativarFiltros() {
 }
 
 montarTopo();
+montarLateral();
 montarRodape();
 montarPlayer();
 montarVideos();
 preencherLinks();
 ativarFiltros();
+iniciarConta();
 checarLive();
 setInterval(() => { if (!statusPeloPlayer) checarLive(); }, 120000);
