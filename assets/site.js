@@ -45,6 +45,7 @@ const MENU = [
     ["Todas as ferramentas", "ferramentas/"],
     ["Analisador de hunt", "ferramentas/analisador-hunt/"],
     ["Mapa de Tasks", "ferramentas/task-map/"],
+    ["Imbuements", "ferramentas/imbuements/"],
   ]],
   ["Guias", "livro", [["Guias por vocação", "guias/"]]],
 ];
