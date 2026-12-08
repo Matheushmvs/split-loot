@@ -35,6 +35,10 @@
 .imb .txt span{font-size:.82rem;color:var(--muted)}
 .imb .custo{text-align:right;font-weight:700;color:var(--ouro);white-space:nowrap}
 .imb .custo small{display:block;font-size:.7rem;font-weight:500;color:var(--muted)}
+.ico{width:44px;height:44px;flex:none;image-rendering:pixelated;border-radius:11px;background:rgba(255,255,255,.04)}
+.ico-item{width:32px;height:32px;image-rendering:pixelated;vertical-align:middle;margin-right:8px}
+.mat-linha .nome{display:flex;align-items:center}
+.creditos{font-size:.75rem;color:var(--muted);margin-top:18px}
 .c-ataque{background:rgba(239,68,68,.15);color:#fca5a5}
 .c-defesa{background:rgba(59,130,246,.15);color:#93c5fd}
 .c-suporte{background:rgba(74,222,128,.13);color:#86efac}
@@ -90,7 +94,7 @@
 
       <div class="barra-imb">
         <div class="campo busca"><input id="busca" type="search" placeholder="Buscar imbuement, efeito ou material…" autocomplete="off"></div>
-        <div class="campo token"><label for="precoToken">Gold Token</label><input id="precoToken" inputmode="numeric" placeholder="preço"><span class="gp">gp</span></div>
+        <div class="campo token"><span id="icoToken"></span><label for="precoToken">Gold Token</label><input id="precoToken" inputmode="numeric" placeholder="preço"><span class="gp">gp</span></div>
       </div>
       <div class="chips" id="chips">
         <button class="chip ativo" data-cat="">Todos</button>
@@ -110,6 +114,7 @@
       </details>
 
       <div class="lista-imb" id="lista"></div>
+      <p class="creditos">Imagens: TibiaWiki · Tibia © CipSoft GmbH. Materiais e efeitos: projeto Canary.</p>
     </div>
   </section>
 </main>
@@ -149,6 +154,35 @@
   const num = v => { const n = parseInt(String(v).replace(/\D/g, ""), 10); return Number.isFinite(n) ? n : 0; };
 
   const cat = d => CAT[d[1]] || "skill";
+
+  // ---------- imagens (TibiaWiki) ----------
+  const tc = s => s.split(" ").map((w, i) => (i > 0 && ["of", "the", "a"].includes(w)) ? w : w.split("-").map(p => p[0].toUpperCase() + p.slice(1)).join("-")).join(" ");
+  const arqItem = m => "File:" + tc(m) + ".gif";
+  const arqImb = (n, t) => "File:" + TIERS[t] + " " + n + ".png";
+  let IMG = {};
+  try { const c = JSON.parse(localStorage.getItem("opotiguar-imbu-imgs")); if (c && c.v === 1) IMG = c.m; } catch (e) {}
+  const img = (arq, cls) => IMG[arq] ? '<img class="' + cls + '" src="' + esc(IMG[arq]) + '" alt="" loading="lazy">' : "";
+  function icone(d, t, grande) {
+    const i = img(arqImb(d[0], t), "ico");
+    if (i) return grande ? i.replace('class="ico"', 'class="ico" style="width:56px;height:56px"') : i;
+    return '<span class="sigla c-' + cat(d) + '"' + (grande ? ' style="width:56px;height:56px;border-radius:12px;display:grid;place-items:center;font:700 1.1rem Outfit,sans-serif"' : "") + ">" + d[0].slice(0, 2) + "</span>";
+  }
+  async function carregarImagens() {
+    if (Object.keys(IMG).length) return;
+    const titulos = ["File:Gold Token.gif", ...new Set(IMB.flatMap(d => d[4].map(([m]) => arqItem(m)))), ...IMB.flatMap(d => [0, 1, 2].map(t => arqImb(d[0], t)))];
+    try {
+      for (let i = 0; i < titulos.length; i += 50) {
+        const u = "https://tibia.fandom.com/api.php?action=query&prop=imageinfo&iiprop=url&format=json&origin=*&titles=" + encodeURIComponent(titulos.slice(i, i + 50).join("|"));
+        const j = await (await fetch(u)).json();
+        const norm = {};
+        (j.query.normalized || []).forEach(n => { norm[n.to] = n.from; });
+        Object.values(j.query.pages).forEach(p => { if (p.imageinfo) IMG[norm[p.title] || p.title] = p.imageinfo[0].url; });
+      }
+      try { localStorage.setItem("opotiguar-imbu-imgs", JSON.stringify({ v: 1, m: IMG })); } catch (e) {}
+      render(); desenharToken(); if (atual) desenharModal();
+    } catch (e) { /* sem imagens: o site continua com as siglas */ }
+  }
+  function desenharToken() { $("icoToken").innerHTML = img("File:Gold Token.gif", "ico-item").replace("margin-right:8px", ""); }
   function resumo(d) {
     const k = d[1], e = ELEM[d[2]];
     return k === "damage" ? "Dano de " + e : k === "reduction" ? "Proteção de " + e : k === "lifeleech" ? "Absorção de vida"
@@ -199,7 +233,7 @@
       (!q || d[0].toLowerCase().includes(q) || resumo(d).toLowerCase().includes(q) || d[4].some(([m]) => m.includes(q))));
     $("lista").innerHTML = r.length ? r.map(d => {
       const c = custo(d, 2), ct = cat(d);
-      return '<button class="imb" data-n="' + esc(d[0]) + '"><span class="sigla c-' + ct + '">' + d[0].slice(0, 2) + '</span>' +
+      return '<button class="imb" data-n="' + esc(d[0]) + '">' + icone(d, 2) +
         '<span class="txt"><b>' + esc(d[0]) + '</b><span>' + resumo(d) + '</span></span>' +
         '<span class="custo">' + (c.melhor ? curto(c.total) : "—") + '<small>Powerful' + (c.melhor ? ' · ' + c.melhor : '') + '</small></span></button>';
     }).join("") : '<p class="muted">Nenhum imbuement encontrado.</p>';
@@ -223,11 +257,11 @@
       return '<button class="tier' + (t === tierAtual ? " ativo" : "") + '" data-t="' + t + '"><b>' + n + '</b><span>' + (ci.melhor ? fmt(ci.total) + " gp" : "defina preços") + "</span></button>";
     }).join("");
     const linhas = c.mats.map(([m, q]) =>
-      '<div class="mat-linha"><span class="nome">' + esc(m) + ' <small>× ' + q + '</small></span>' +
+      '<div class="mat-linha"><span class="nome">' + img(arqItem(m), "ico-item") + esc(m) + '&nbsp;<small>× ' + q + '</small></span>' +
       '<div class="campo"><input data-item="' + esc(m) + '" inputmode="numeric" placeholder="preço un." value="' + (precos[m] ? fmt(precos[m]) : "") + '"><span class="gp">gp</span></div>' +
       '<span class="sub" data-sub="' + esc(m) + '">' + (precos[m] ? fmt(q * precos[m]) + " gp" : "—") + "</span></div>").join("");
     $("modal").innerHTML =
-      '<div class="modal-topo"><span class="sigla c-' + ct + '" style="width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font:700 1.1rem Outfit,sans-serif">' + d[0].slice(0, 2) + '</span>' +
+      '<div class="modal-topo">' + icone(d, tierAtual, true) +
       '<div><h2>' + esc(d[0]) + '</h2><span class="tag-cat c-' + ct + '">' + NOME_CAT[ct] + '</span><span class="muted" style="font-size:.85rem">' + resumo(d) + '</span></div>' +
       '<button class="fechar" id="fechar" aria-label="Fechar">✕</button></div>' +
       '<p class="aplica"><b>Aplica em:</b> ' + APLICA[d[1]] + '</p>' +
@@ -293,6 +327,8 @@
   });
 
   render();
+  desenharToken();
+  carregarImagens();
 })();
 </script>
 </body>
