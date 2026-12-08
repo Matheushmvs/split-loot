@@ -33,6 +33,25 @@ body{
   -webkit-font-smoothing:antialiased;
 }
 main{flex:1}
+
+/* ---------- Imagem de fundo ----------
+   Mapa de Thais e arredores (tibiamaps.io, uso liberado).
+   Para trocar por um print seu: coloque a imagem em assets/fundo.jpg e use
+   --fundo:url("fundo.jpg") com --fundo-tamanho:cover e --fundo-pos:center. */
+:root{
+  --fundo:url("https://tibiamaps.github.io/tibia-map-data/floor-07-map.png");
+  --fundo-tamanho:7680px 6144px;
+  --fundo-pos:calc(50vw - 1875px) calc(50vh - 3795px);
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(10,10,18,.68) 0%,rgba(10,10,18,.86) 45%,rgba(10,10,18,.96) 100%),
+    radial-gradient(1000px 600px at 80% 0,rgba(139,92,246,.22),transparent 60%),
+    var(--fundo) var(--fundo-pos)/var(--fundo-tamanho) no-repeat;
+  image-rendering:pixelated;
+  filter:saturate(.85);
+}
 a{color:inherit;text-decoration:none}
 img{max-width:100%;display:block}
 h1,h2,h3{font-family:"Outfit","Inter",sans-serif;line-height:1.15;margin:0;letter-spacing:-.01em}
