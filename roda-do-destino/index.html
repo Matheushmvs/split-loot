@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roda do Destino · oPotiguarTV</title>
+<meta name="description" content="Planejador da Wheel of Destiny: distribua os pontos pelo level do personagem, veja os bônus e salve seus presets.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238b5cf6'/%3E%3Cpath d='M18 5 8 18h7l-2 9 11-14h-7l1-8z' fill='%23ffd978'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+.painel-roda{background:rgba(20,20,31,.82);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:18px}
+.linha-ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.voc-pills{display:flex;flex-wrap:wrap;gap:8px}
+.voc{padding:8px 14px;border-radius:10px;border:1px solid var(--line-2);background:transparent;color:var(--muted);font:600 .9rem "Inter",sans-serif;cursor:pointer}
+.voc.ativo{background:var(--roxo);border-color:transparent;color:#fff}
+.ctl label{display:block;font-size:.75rem;color:var(--muted);font-weight:600;margin-bottom:6px;letter-spacing:.04em;text-transform:uppercase}
+.ctl input{width:110px;height:40px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:600 1rem "Inter",sans-serif;padding:0 12px}
+.ctl input:focus{outline:none;border-color:var(--roxo)}
+.pontos{margin-left:auto;text-align:right}
+.pontos b{font:700 1.6rem "Outfit",sans-serif;color:var(--ouro)}
+.pontos small{display:block;color:var(--muted);font-size:.8rem}
+.pontos.excesso b{color:var(--erro)}
+.area-roda{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;margin-top:18px;align-items:start}
+.caixa-svg{background:rgba(12,12,20,.6);border:1px solid var(--line);border-radius:16px;padding:10px}
+#roda{width:100%;height:auto;display:block;user-select:none}
+#roda .fatia{cursor:pointer}
+#roda .fatia:hover .fundo{filter:brightness(1.35)}
+#roda text{pointer-events:none;font-family:Inter,sans-serif}
+.detalhe{background:rgba(20,20,31,.82);border:1px solid var(--line);border-radius:16px;padding:16px}
+.detalhe h3{font-size:1.05rem;margin-bottom:4px}
+.detalhe .sub{font-size:.8rem;color:var(--muted)}
+.barra{height:8px;border-radius:99px;background:rgba(255,255,255,.06);margin:12px 0 6px;overflow:hidden}
+.barra i{display:block;height:100%;background:linear-gradient(90deg,var(--roxo),var(--ouro));border-radius:99px}
+.botoes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.botoes button{padding:8px 0;border-radius:9px;border:1px solid var(--line-2);background:var(--card-2);color:var(--text);font:600 .85rem "Inter",sans-serif;cursor:pointer}
+.botoes button:hover{border-color:var(--roxo)}
+.botoes button:disabled{opacity:.35;cursor:not-allowed}
+.perk{margin-top:12px;font-size:.88rem}
+.perk b{display:block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.aviso-roda{margin-top:10px;font-size:.82rem;color:var(--erro)}
+.dica{font-size:.8rem;color:var(--muted);margin-top:12px}
+.resumo{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:18px}
+.bloco{background:rgba(20,20,31,.82);border:1px solid var(--line);border-radius:16px;padding:16px}
+.bloco h3{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ouro);margin-bottom:10px}
+.lin{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.lin:last-child{border-bottom:0}
+.lin span:last-child{font-weight:700;font-variant-numeric:tabular-nums}
+.vazio{color:var(--muted);font-size:.88rem}
+.estagio{font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.06);color:var(--muted)}
+.estagio.on{background:rgba(245,192,74,.16);color:var(--ouro)}
+.presets{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.presets input{flex:1;min-width:180px;height:40px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;padding:0 12px}
+.lista-presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.preset{display:inline-flex;align-items:center;border:1px solid var(--line-2);border-radius:10px;overflow:hidden;background:var(--card)}
+.preset button{background:none;border:0;color:var(--text);font:500 .85rem "Inter",sans-serif;padding:7px 10px;cursor:pointer}
+.preset button.apagar{color:var(--muted);border-left:1px solid var(--line-2)}
+.preset button:hover{background:rgba(255,255,255,.05)}
+.preset small{color:var(--muted)}
+@media (max-width:900px){.area-roda{grid-template-columns:1fr}.resumo{grid-template-columns:1fr}.pontos{margin-left:0;text-align:left}}
+</style>
+</head>
+<body data-raiz="../" data-pagina="roda">
+<main>
+  <section class="cabecalho-pagina">
+    <div class="wrap">
+      <div class="trilha"><a href="../">Início</a> › Roda do Destino</div>
+      <h1>Roda do Destino</h1>
+      <p class="muted">Monte a sua Wheel of Destiny: escolha a vocação e o level, distribua os pontos nas fatias e veja todos os bônus. Salve quantos presets quiser e compartilhe pelo link.</p>
+
+      <div class="painel-roda">
+        <div class="linha-ctl">
+          <div class="ctl"><label>Vocação</label>
+            <div class="voc-pills" id="vocs"></div>
+          </div>
+          <div class="ctl"><label for="level">Level</label><input id="level" type="number" min="1" max="5000" value="550"></div>
+          <div class="ctl"><label for="extra">Pontos extras</label><input id="extra" type="number" min="0" max="500" value="0" title="Pergaminhos de promoção e bônus de quest"></div>
+          <div class="pontos" id="pontos"><b>0 / 0</b><small>pontos usados</small></div>
+        </div>
+      </div>
+
+      <div class="area-roda">
+        <div class="caixa-svg"><svg id="roda" viewBox="-345 -345 690 690" role="img" aria-label="Roda do Destino"></svg></div>
+        <div class="detalhe" id="detalhe"></div>
+      </div>
+
+      <div class="resumo" id="resumo"></div>
+
+      <div class="painel-roda">
+        <div class="presets">
+          <input id="nomePreset" placeholder="Nome do preset (ex.: EK hunt solo)" maxlength="40">
+          <button class="btn btn-ouro" id="salvar">Salvar preset</button>
+          <button class="btn" id="copiarLink">Copiar link</button>
+          <button class="btn" id="zerar">Zerar roda</button>
+        </div>
+        <div class="lista-presets" id="listaPresets"></div>
+        <p class="dica">Os presets ficam salvos neste navegador. Para usar em outro computador ou mandar para um amigo, use "Copiar link".</p>
+      </div>
+      <p class="dica">Regras e bônus baseados no projeto open-source Canary. Gems e vessels de gema não entram no cálculo.</p>
+    </div>
+  </section>
+</main>
+
+<script src="../assets/site.js"></script>
+<script>
+(() => {
+  /* [chave, máximo, pontos mínimos do personagem, vizinhos (ids 1-36), por vocação [dedicação por ponto, convicção ao completar]]
+     Vocações na ordem: knight, paladin, sorcerer, druid, monk. Fonte: Canary (GPL-2.0). */
+  const FATIAS = [["GREEN_200",200,375,[2,7],[[{"hp":3,"mp":1},[["i","battleInstinct"]]],[{"hp":2,"mp":3},[["i","positionalTactics"]]],[{"hp":1,"mp":6},[["i","runicMastery"]]],[{"hp":1,"mp":6},[["i","healingLink"]]],[{"hp":2,"mp":2},[["i","guidingPresence"]]]]],["GREEN_TOP_150",150,225,[1,3,7,8],[[{"mit":0.03},[["b","manaLeech",0.25]]],[{"mit":0.03},[["b","manaLeech",0.25]]],[{"mit":0.03},[["b","manaLeech",0.25]]],[{"mit":0.03},[["b","manaLeech",0.25]]],[{"mit":0.03},[["b","manaLeech",0.25]]]]],["GREEN_TOP_100",100,125,[2,4,8,9],[[{"hp":3},[["v","Green"]]],[{"hp":2},[["v","Green"]]],[{"hp":1},[["v","Green"]]],[{"hp":1},[["v","Green"]]],[{"hp":2},[["v","Green"]]]]],["RED_TOP_100",100,125,[3,5,10,11],[[{"mp":1},[["b","melee",1]]],[{"mp":3},[["b","distance",1]]],[{"mp":6},[["b","magic",1]]],[{"mp":6},[["b","magic",1]]],[{"mp":2},[["b","fist",1]]]]],["RED_TOP_150",150,225,[4,6,11,12],[[{"hp":3},[["v","Red"]]],[{"hp":2},[["v","Red"]]],[{"hp":1},[["v","Red"]]],[{"hp":1},[["v","Red"]]],[{"hp":2},[["v","Red"]]]]],["RED_200",200,375,[5,12],[[{"hp":3,"mp":1},[["s","Front Sweep"]]],[{"hp":2,"mp":3},[["s","Sharpshooter"]]],[{"hp":1,"mp":6},[["s","Focus spells"]]],[{"hp":1,"mp":6},[["s","Strong Ice Wave"]]],[{"hp":2,"mp":2},[["s","Sweeping Takedown"]]]]],["GREEN_BOTTOM_150",150,225,[1,2,8,13],[[{"mit":0.03},[["v","Green"]]],[{"mit":0.03},[["v","Green"]]],[{"mit":0.03},[["v","Green"]]],[{"mit":0.03},[["v","Green"]]],[{"mit":0.03},[["v","Green"]]]]],["GREEN_MIDDLE_100",100,125,[2,3,7,9,13,14],[[{"hp":3},[["s","Groundshaker"]]],[{"hp":2},[["s","Strong Ethereal Spear"]]],[{"hp":1},[["s","Magic Shield"]]],[{"hp":1},[["s","Mass Healing"]]],[{"hp":2},[["s","Mass Spirit Mend"]]]]],["GREEN_TOP_75",75,50,[3,8,10,14,15],[[{"mp":1},[["b","lifeLeech",0.75]]],[{"mp":3},[["b","lifeLeech",0.75]]],[{"mp":6},[["b","lifeLeech",0.75]]],[{"mp":6},[["b","lifeLeech",0.75]]],[{"mp":2},[["b","lifeLeech",0.75]]]]],["RED_TOP_75",75,50,[4,9,11,16,17],[[{"cap":5},[["v","Red"]]],[{"cap":4},[["v","Red"]]],[{"cap":2},[["v","Red"]]],[{"cap":2},[["v","Red"]]],[{"cap":5},[["v","Red"]]]]],["RED_MIDDLE_100",100,125,[4,5,10,12,17,18],[[{"mp":1},[["s","Chivalrous Challenge"]]],[{"mp":3},[["s","Divine Dazzle"]]],[{"mp":6},[["s","Sap Strength"]]],[{"mp":6},[["s","Nature's Embrace"]]],[{"mp":2},[["s","Mystic Repulse"]]]]],["RED_BOTTOM_150",150,225,[5,6,11,18],[[{"hp":3},[["b","manaLeech",0.25]]],[{"hp":2},[["b","manaLeech",0.25]]],[{"hp":1},[["b","manaLeech",0.25]]],[{"hp":1},[["b","manaLeech",0.25]]],[{"hp":2},[["b","manaLeech",0.25]]]]],["GREEN_BOTTOM_100",100,125,[7,8,14,19],[[{"hp":3},[["s","Intense Wound Cleansing"]]],[{"hp":2},[["s","Swift Foot"]]],[{"hp":1},[["s","Energy Wave"]]],[{"hp":1},[["s","Terra Wave"]]],[{"hp":2},[["s","Chained Penance"]]]]],["GREEN_BOTTOM_75",75,50,[8,9,13,15,20],[[{"mp":1},[["b","melee",1]]],[{"mp":3},[["b","distance",1]]],[{"mp":6},[["b","magic",1]]],[{"mp":6},[["b","magic",1]]],[{"mp":2},[["b","fist",1]]]]],["GREEN_50",50,0,[9,14],[[{"cap":5},[["v","Green"]]],[{"cap":4},[["v","Green"]]],[{"cap":2},[["v","Green"]]],[{"cap":2},[["v","Green"]]],[{"cap":5},[["v","Green"]]]]],["RED_50",50,0,[10,17],[[{"mit":0.03},[["s","Fierce Berserk"]]],[{"mit":0.03},[["s","Divine Caldera"]]],[{"mit":0.03},[["s","Great Fire Wave"]]],[{"mit":0.03},[["s","Heal Friend"]]],[{"mit":0.03},[["s","Flurry of Blows"]]]]],["RED_BOTTOM_75",75,50,[10,11,16,18,23],[[{"cap":5},[["b","lifeLeech",0.75]]],[{"cap":4},[["b","lifeLeech",0.75]]],[{"cap":2},[["b","lifeLeech",0.75]]],[{"cap":2},[["b","lifeLeech",0.75]]],[{"cap":5},[["b","lifeLeech",0.75]]]]],["RED_BOTTOM_100",100,125,[11,12,17,24],[[{"mp":1},[["v","Red"]]],[{"mp":3},[["v","Red"]]],[{"mp":6},[["v","Red"]]],[{"mp":6},[["v","Red"]]],[{"mp":2},[["v","Red"]]]]],["BLUE_TOP_100",100,125,[13,20,25,26],[[{"mit":0.03},[["v","Blue"]]],[{"mit":0.03},[["v","Blue"]]],[{"mit":0.03},[["v","Blue"]]],[{"mit":0.03},[["v","Blue"]]],[{"mit":0.03},[["v","Blue"]]]]],["BLUE_TOP_75",75,50,[14,19,21,26,27],[[{"hp":3},[["b","manaLeech",0.25]]],[{"hp":2},[["b","manaLeech",0.25]]],[{"hp":1},[["b","manaLeech",0.25]]],[{"hp":1},[["b","manaLeech",0.25]]],[{"hp":2},[["b","manaLeech",0.25]]]]],["BLUE_50",50,0,[20,27],[[{"mp":1},[["s","Front Sweep"]]],[{"mp":3},[["s","Sharpshooter"]]],[{"mp":6},[["s","Focus spells"]]],[{"mp":6},[["s","Strong Ice Wave"]]],[{"mp":2},[["s","Sweeping Takedown"]]]]],["PURPLE_50",50,0,[23,28],[[{"hp":3},[["v","Purple"]]],[{"hp":2},[["v","Purple"]]],[{"hp":1},[["v","Purple"]]],[{"hp":1},[["v","Purple"]]],[{"hp":2},[["v","Purple"]]]]],["PURPLE_TOP_75",75,50,[17,22,24,28,29],[[{"mit":0.03},[["b","melee",1]]],[{"mit":0.03},[["b","distance",1]]],[{"mit":0.03},[["b","magic",1]]],[{"mit":0.03},[["b","magic",1]]],[{"mit":0.03},[["b","fist",1]]]]],["PURPLE_TOP_100",100,125,[18,23,29,30],[[{"cap":5},[["s","Groundshaker"]]],[{"cap":4},[["s","Strong Ethereal Spear"]]],[{"cap":2},[["s","Magic Shield"]]],[{"cap":2},[["s","Mass Healing"]]],[{"cap":5},[["s","Mass Spirit Mend"]]]]],["BLUE_TOP_150",150,225,[19,26,31,32],[[{"cap":5},[["b","lifeLeech",0.75]]],[{"cap":4},[["b","lifeLeech",0.75]]],[{"cap":2},[["b","lifeLeech",0.75]]],[{"cap":2},[["b","lifeLeech",0.75]]],[{"cap":5},[["b","lifeLeech",0.75]]]]],["BLUE_MIDDLE_100",100,125,[19,20,25,27,32,33],[[{"mit":0.03},[["s","Chivalrous Challenge"]]],[{"mit":0.03},[["s","Divine Dazzle"]]],[{"mit":0.03},[["s","Sap Strength"]]],[{"mit":0.03},[["s","Nature's Embrace"]]],[{"mit":0.03},[["s","Mystic Repulse"]]]]],["BLUE_BOTTOM_75",75,50,[20,21,26,28,33],[[{"hp":3},[["v","Blue"]]],[{"hp":2},[["v","Blue"]]],[{"hp":1},[["v","Blue"]]],[{"hp":1},[["v","Blue"]]],[{"hp":2},[["v","Blue"]]]]],["PURPLE_BOTTOM_75",75,50,[22,23,27,29,34],[[{"mit":0.03},[["b","manaLeech",0.25]]],[{"mit":0.03},[["b","manaLeech",0.25]]],[{"mit":0.03},[["b","manaLeech",0.25]]],[{"mit":0.03},[["b","manaLeech",0.25]]],[{"mit":0.03},[["b","manaLeech",0.25]]]]],["PURPLE_MIDDLE_100",100,125,[23,24,28,30,34,35],[[{"cap":5},[["s","Intense Wound Cleansing"]]],[{"cap":4},[["s","Swift Foot"]]],[{"cap":2},[["s","Energy Wave"]]],[{"cap":2},[["s","Terra Wave"]]],[{"cap":5},[["s","Chained Penance"]]]]],["PURPLE_TOP_150",150,225,[24,29,35,36],[[{"mp":1},[["v","Purple"]]],[{"mp":3},[["v","Purple"]]],[{"mp":6},[["v","Purple"]]],[{"mp":6},[["v","Purple"]]],[{"mp":2},[["v","Purple"]]]]],["BLUE_200",200,375,[25,32],[[{"hp":3,"mp":1},[["s","Fierce Berserk"]]],[{"hp":2,"mp":3},[["s","Divine Caldera"]]],[{"hp":1,"mp":6},[["s","Great Fire Wave"]]],[{"hp":1,"mp":6},[["s","Heal Friend"]]],[{"hp":2,"mp":2},[["s","Flurry of Blows"]]]]],["BLUE_BOTTOM_150",150,225,[25,26,31,33],[[{"cap":5},[["v","Blue"]]],[{"cap":4},[["v","Blue"]]],[{"cap":2},[["v","Blue"]]],[{"cap":2},[["v","Blue"]]],[{"cap":5},[["v","Blue"]]]]],["BLUE_BOTTOM_100",100,125,[26,27,32,34],[[{"mit":0.03},[["b","melee",1]]],[{"mit":0.03},[["b","distance",1]]],[{"mit":0.03},[["b","magic",1]]],[{"mit":0.03},[["b","magic",1]]],[{"mit":0.03},[["b","fist",1]]]]],["PURPLE_BOTTOM_100",100,125,[28,29,33,35],[[{"cap":5},[["v","Purple"]]],[{"cap":4},[["v","Purple"]]],[{"cap":2},[["v","Purple"]]],[{"cap":2},[["v","Purple"]]],[{"cap":5},[["v","Purple"]]]]],["PURPLE_BOTTOM_150",150,225,[29,30,34,36],[[{"mp":1},[["b","lifeLeech",0.75]]],[{"mp":3},[["b","lifeLeech",0.75]]],[{"mp":6},[["b","lifeLeech",0.75]]],[{"mp":6},[["b","lifeLeech",0.75]]],[{"mp":2},[["b","lifeLeech",0.75]]]]],["PURPLE_200",200,375,[30,35],[[{"hp":3,"mp":1},[["i","battleHealing"]]],[{"hp":2,"mp":3},[["i","ballisticMastery"]]],[{"hp":1,"mp":6},[["i","focusMastery"]]],[{"hp":1,"mp":6},[["i","runicMastery"]]],[{"hp":2,"mp":2},[["i","sanctuary"]]]]]];
+
+  const VOCS = [["knight", "Knight"], ["paladin", "Paladin"], ["sorcerer", "Sorcerer"], ["druid", "Druid"], ["monk", "Monk"]];
+  const CORES = { GREEN: "#34c46a", RED: "#e5484d", PURPLE: "#a463f2", BLUE: "#3b8cf6" };
+  const DOMINIO = { GREEN: "Natureza", RED: "Fúria", PURPLE: "Harmonia", BLUE: "Sabedoria" };
+  const REVELACAO = {
+    GREEN: ["Gift of Life", "Gift of Life", "Gift of Life", "Gift of Life", "Gift of Life"],
+    RED: ["Executioner's Throw", "Divine Grenade", "Beam Mastery", "Blessing of the Grove", "Spiritual Outburst"],
+    PURPLE: ["Avatar of Steel", "Avatar of Light", "Avatar of Storm", "Avatar of Nature", "Avatar of Balance"],
+    BLUE: ["Combat Mastery", "Divine Empowerment", "Drain Body", "Twin Burst", "Ascetic"],
+  };
+  const ESTAGIOS = [250, 500, 1000], BONUS_REV = [4, 9, 20];
+  const BASE = { RED: 0, PURPLE: 90, BLUE: 180, GREEN: 270 };
+  const ANEIS = { 50: [36, 90], 75: [92, 146], 100: [148, 202], 150: [204, 258], 200: [260, 314] };
+  const SKILL = { melee: "Melee (espada/machado/clava)", distance: "Distance Fighting", magic: "Magic Level", fist: "Fist Fighting" };
+  const nomeInst = k => k.replace(/([A-Z])/g, " $1").replace(/^./, c => c.toUpperCase()).replace(" Of ", " of ");
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
+  const fmt = n => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  const cor = i => FATIAS[i][0].split("_")[0];
+
+  // ---------- estado ----------
+  let estado = { voc: 0, level: 550, extra: 0, pts: Array(36).fill(0) };
+  let sel = null;
+  const disponiveis = () => Math.max(0, estado.level - 50) + (estado.extra || 0);
+  const usados = () => estado.pts.reduce((a, b) => a + b, 0);
+  const cheia = i => estado.pts[i] === FATIAS[i][1];
+  const centro = i => FATIAS[i][1] === 50;
+
+  function liberada(i) {
+    if (disponiveis() < FATIAS[i][2]) return false;
+    if (centro(i)) return true;
+    return FATIAS[i][3].some(n => cheia(n - 1));
+  }
+  // toda fatia com pontos precisa estar ligada ao centro por fatias completas
+  function conectada(pts) {
+    const ok = new Set(), fila = [];
+    for (let i = 0; i < 36; i++) if (centro(i) && pts[i] === 50) { ok.add(i); fila.push(i); }
+    while (fila.length) {
+      const a = fila.shift();
+      for (const n of FATIAS[a][3]) {
+        const b = n - 1;
+        if (!ok.has(b) && pts[b] === FATIAS[b][1]) { ok.add(b); fila.push(b); }
+      }
+    }
+    for (let i = 0; i < 36; i++) {
+      if (!pts[i] || centro(i) || ok.has(i)) continue;
+      if (!FATIAS[i][3].some(n => ok.has(n - 1))) return false;
+    }
+    return true;
+  }
+
+  function mudar(i, delta) {
+    const atual = estado.pts[i], max = FATIAS[i][1];
+    let novo = Math.max(0, Math.min(max, atual + delta));
+    if (novo > atual) {
+      if (!liberada(i)) return aviso(motivoBloqueio(i));
+      novo = Math.min(novo, atual + Math.max(0, disponiveis() - usados()));
+      if (novo === atual) return aviso("Você não tem mais pontos disponíveis.");
+    } else if (novo < atual) {
+      const teste = estado.pts.slice(); teste[i] = novo;
+      if (!conectada(teste)) return aviso("Outras fatias dependem desta. Tire os pontos delas primeiro.");
+    }
+    estado.pts[i] = novo;
+    desenhar(); salvarAtual();
+  }
+  function motivoBloqueio(i) {
+    if (disponiveis() < FATIAS[i][2]) return "Esta fatia exige pelo menos " + FATIAS[i][2] + " pontos de roda (level " + (FATIAS[i][2] + 50) + ").";
+    return "Complete uma fatia vizinha para liberar esta.";
+  }
+
+  // ---------- cálculo dos bônus ----------
+  function calcular() {
+    const v = estado.voc, r = { hp: 0, mp: 0, cap: 0, mit: 0, inst: [], skills: {}, leech: { lifeLeech: 0, manaLeech: 0 }, magias: {}, vessels: {}, dominio: {} };
+    FATIAS.forEach((f, i) => {
+      const p = estado.pts[i]; if (!p) return;
+      const [ded, conv] = f[4][v];
+      for (const k in ded) r[k] += ded[k] * p;
+      r.dominio[cor(i)] = (r.dominio[cor(i)] || 0) + p;
+      if (p === f[1]) for (const c of conv) {
+        if (c[0] === "i") r.inst.push(nomeInst(c[1]));
+        else if (c[0] === "s") r.magias[c[1]] = (r.magias[c[1]] || 0) + 1;
+        else if (c[0] === "v") r.vessels[c[1]] = (r.vessels[c[1]] || 0) + 1;
+        else if (c[1] in r.leech) r.leech[c[1]] += c[2];
+        else r.skills[c[1]] = (r.skills[c[1]] || 0) + c[2];
+      }
+    });
+    return r;
+  }
+  const estagio = pts => ESTAGIOS.filter(x => pts >= x).length;
+
+  // ---------- desenho da roda ----------
+  const pol = (r, a) => [r * Math.sin(a * Math.PI / 180), -r * Math.cos(a * Math.PI / 180)];
+  function arco(r1, r2, a1, a2) {
+    const [x1, y1] = pol(r2, a1), [x2, y2] = pol(r2, a2), [x3, y3] = pol(r1, a2), [x4, y4] = pol(r1, a1);
+    const g = a2 - a1 > 180 ? 1 : 0;
+    return "M" + x1 + " " + y1 + "A" + r2 + " " + r2 + " 0 " + g + " 1 " + x2 + " " + y2 + "L" + x3 + " " + y3 + "A" + r1 + " " + r1 + " 0 " + g + " 0 " + x4 + " " + y4 + "Z";
+  }
+  function geometria(i) {
+    const [k, max] = FATIAS[i], c = k.split("_")[0], pos = k.split("_")[1];
+    const n = { 50: 1, 75: 2, 100: 3, 150: 2, 200: 1 }[max];
+    const ordem = n === 3 ? ["TOP", "MIDDLE", "BOTTOM"] : ["TOP", "BOTTOM"];
+    if (c === "BLUE" || c === "GREEN") ordem.reverse();
+    const idx = n === 1 ? 0 : ordem.indexOf(pos), larg = 90 / n;
+    const a1 = BASE[c] + idx * larg, a2 = a1 + larg;
+    return { r: ANEIS[max], a1: a1 + 0.6, a2: a2 - 0.6 };
+  }
+  const GEO = FATIAS.map((_, i) => geometria(i));
+
+  function desenhar() {
+    const r = calcular(), v = estado.voc;
+    let s = '<circle r="340" fill="rgba(10,10,18,.5)"/>';
+    FATIAS.forEach((f, i) => {
+      const g = GEO[i], c = CORES[cor(i)], p = estado.pts[i], fr = p / f[1], lib = liberada(i) || p > 0;
+      const r1 = g.r[0], r2 = g.r[1];
+      s += '<g class="fatia" data-i="' + i + '">' +
+        '<path class="fundo" d="' + arco(r1, r2, g.a1, g.a2) + '" fill="' + c + '" fill-opacity="' + (lib ? 0.16 : 0.06) + '" stroke="' + (sel === i ? "#ffd978" : c) + '" stroke-opacity="' + (sel === i ? 1 : lib ? 0.55 : 0.2) + '" stroke-width="' + (sel === i ? 3 : 1.2) + '"/>' +
+        (p ? '<path d="' + arco(r1, r1 + (r2 - r1) * fr, g.a1, g.a2) + '" fill="' + c + '" fill-opacity="' + (fr === 1 ? 0.95 : 0.6) + '"/>' : "");
+      const [tx, ty] = pol((r1 + r2) / 2, (g.a1 + g.a2) / 2);
+      s += '<text x="' + tx + '" y="' + (ty + 4) + '" text-anchor="middle" font-size="' + (f[1] >= 100 ? 12 : 11) + '" font-weight="700" fill="' + (p ? "#fff" : lib ? "rgba(255,255,255,.55)" : "rgba(255,255,255,.22)") + '">' + (p ? p : f[1]) + "</text></g>";
+    });
+    // revelation perks nos cantos
+    ["RED", "PURPLE", "BLUE", "GREEN"].forEach(c => {
+      const pts = r.dominio[c] || 0, e = estagio(pts), [x, y] = pol(332, BASE[c] + 45);
+      s += '<circle cx="' + x + '" cy="' + y + '" r="19" fill="' + (e ? CORES[c] : "#161624") + '" stroke="' + CORES[c] + '" stroke-width="2"/>' +
+        '<text x="' + x + '" y="' + (y + 5) + '" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">' + (e ? ["I", "II", "III"][e - 1] : "–") + "</text>";
+    });
+    s += '<circle r="32" fill="#14141f" stroke="rgba(255,255,255,.15)"/><text y="-2" text-anchor="middle" font-size="15" font-weight="800" fill="#ffd978">' + usados() + '</text><text y="13" text-anchor="middle" font-size="9" fill="rgba(255,255,255,.55)">pontos</text>';
+    $("roda").innerHTML = s;
+
+    const disp = disponiveis(), us = usados();
+    $("pontos").className = "pontos" + (us > disp ? " excesso" : "");
+    $("pontos").innerHTML = "<b>" + us + " / " + disp + "</b><small>" + (us > disp ? "passou do limite deste level" : "pontos usados · " + (disp - us) + " livres") + "</small>";
+    desenharDetalhe(); desenharResumo(r);
+  }
+
+  function textoConvic(c) {
+    if (c[0] === "i") return nomeInst(c[1]);
+    if (c[0] === "s") return "Aprimora " + (c[1] === "Focus spells" ? "magias de foco (Eternal Winter, Hell's Core, Rage of the Skies, Wrath of Nature)" : c[1]);
+    if (c[0] === "v") return "Gem Vessel " + ({ Green: "verde", Red: "vermelho", Purple: "roxo", Blue: "azul" })[c[1]];
+    if (c[1] === "lifeLeech") return "+" + fmt(c[2]) + "% Life Leech";
+    if (c[1] === "manaLeech") return "+" + fmt(c[2]) + "% Mana Leech";
+    return "+" + c[2] + " " + SKILL[c[1]];
+  }
+  function textoDed(ded) {
+    return Object.entries(ded).map(([k, x]) => k === "mit" ? "+" + fmt(x) + "% mitigação" : "+" + x + " " + { hp: "vida", mp: "mana", cap: "capacidade" }[k]).join(", ") + " por ponto";
+  }
+
+  function desenharDetalhe() {
+    if (sel === null) {
+      $("detalhe").innerHTML = '<h3>Clique numa fatia</h3><p class="sub">Comece pelo centro. Cada fatia completa libera as vizinhas.</p>' +
+        '<p class="dica">Dica: dois cliques numa fatia enchem ou esvaziam de uma vez.</p>';
+      return;
+    }
+    const f = FATIAS[sel], p = estado.pts[sel], [ded, conv] = f[4][estado.voc], c = cor(sel);
+    const lib = liberada(sel);
+    $("detalhe").innerHTML =
+      '<h3 style="color:' + CORES[c] + '">' + DOMINIO[c] + " · fatia de " + f[1] + "</h3>" +
+      '<p class="sub">' + p + " / " + f[1] + " pontos</p>" +
+      '<div class="barra"><i style="width:' + (100 * p / f[1]) + '%"></i></div>' +
+      '<div class="botoes"><button data-d="-10">−10</button><button data-d="-1">−1</button><button data-d="-999">Zerar</button>' +
+      '<button data-d="1"' + (lib ? "" : " disabled") + '>+1</button><button data-d="10"' + (lib ? "" : " disabled") + '>+10</button><button data-d="999"' + (lib ? "" : " disabled") + ">Máx</button></div>" +
+      (lib || p ? "" : '<p class="aviso-roda">' + motivoBloqueio(sel) + "</p>") +
+      '<div class="perk"><b>Dedicação</b>' + textoDed(ded) + "</div>" +
+      '<div class="perk"><b>Convicção (ao completar)</b>' + (conv.map(textoConvic).join("<br>") || "—") + "</div>";
+  }
+
+  function desenharResumo(r) {
+    const v = estado.voc;
+    const lin = (a, b) => '<div class="lin"><span>' + a + "</span><span>" + b + "</span></div>";
+    const ded = lin("Vida", "+" + fmt(r.hp)) + lin("Mana", "+" + fmt(r.mp)) + lin("Capacidade", "+" + fmt(r.cap)) + lin("Mitigação (multiplicador)", fmt(r.mit) + "%");
+    const conv = [];
+    r.inst.forEach(n => conv.push(lin(n, "ativo")));
+    for (const k in r.skills) conv.push(lin(SKILL[k], "+" + r.skills[k]));
+    if (r.leech.lifeLeech) conv.push(lin("Life Leech", "+" + fmt(r.leech.lifeLeech) + "%"));
+    if (r.leech.manaLeech) conv.push(lin("Mana Leech", "+" + fmt(r.leech.manaLeech) + "%"));
+    for (const k in r.magias) conv.push(lin(k === "Focus spells" ? "Magias de foco" : k, "aprimorada " + ["I", "II", "III"][Math.min(2, r.magias[k] - 1)]));
+    const rev = ["GREEN", "RED", "PURPLE", "BLUE"].map(c => {
+      const pts = r.dominio[c] || 0, e = estagio(pts);
+      return '<div class="lin"><span><span style="color:' + CORES[c] + '">●</span> ' + REVELACAO[c][v] + ' <small class="muted">(' + pts + " pts)</small></span>" +
+        '<span class="estagio' + (e ? " on" : "") + '">' + (e ? "Estágio " + e + " · +" + BONUS_REV[e - 1] + " dano/cura" : "Bloqueado") + "</span></div>";
+    }).join("");
+    const ves = Object.entries(r.vessels).map(([k, n]) => lin("Gem Vessel " + ({ Green: "verde", Red: "vermelho", Purple: "roxo", Blue: "azul" })[k], n)).join("");
+    $("resumo").innerHTML =
+      '<div class="bloco"><h3>Dedicação</h3>' + ded + "</div>" +
+      '<div class="bloco"><h3>Revelação</h3>' + rev + '<p class="dica">Libera com 250, 500 e 1000 pontos no mesmo domínio.</p></div>' +
+      '<div class="bloco"><h3>Convicção</h3>' + (conv.join("") || '<p class="vazio">Complete uma fatia para liberar.</p>') + "</div>" +
+      '<div class="bloco"><h3>Gem Vessels</h3>' + (ves || '<p class="vazio">Nenhum vessel liberado.</p>') + "</div>";
+  }
+
+  // ---------- presets e link ----------
+  const CHAVE = "opotiguar-rodas";
+  const lerPresets = () => { try { return JSON.parse(localStorage.getItem(CHAVE)) || []; } catch (e) { return []; } };
+  const gravarPresets = l => { try { localStorage.setItem(CHAVE, JSON.stringify(l)); } catch (e) {} };
+  const salvarAtual = () => { try { localStorage.setItem(CHAVE + "-atual", JSON.stringify(estado)); } catch (e) {} };
+  function codigo() { return "v=" + VOCS[estado.voc][0] + "&l=" + estado.level + "&e=" + (estado.extra || 0) + "&p=" + estado.pts.join("."); }
+  function lerCodigo(txt) {
+    const q = new URLSearchParams(txt), vi = VOCS.findIndex(x => x[0] === q.get("v"));
+    const pts = (q.get("p") || "").split(".").map(Number);
+    if (vi < 0 || pts.length !== 36 || pts.some((x, i) => !(x >= 0 && x <= FATIAS[i][1]))) return null;
+    return { voc: vi, level: +q.get("l") || 550, extra: +q.get("e") || 0, pts };
+  }
+  function desenharPresets() {
+    const l = lerPresets();
+    $("listaPresets").innerHTML = l.length ? l.map((p, i) =>
+      '<span class="preset"><button data-carregar="' + i + '">' + esc(p.nome) + " <small>· " + VOCS[p.voc][1] + " " + p.level + '</small></button><button class="apagar" data-apagar="' + i + '" aria-label="Apagar preset">✕</button></span>').join("")
+      : '<span class="vazio">Nenhum preset salvo ainda.</span>';
+  }
+  function carregar(e) {
+    estado = { voc: e.voc, level: e.level, extra: e.extra || 0, pts: e.pts.slice() };
+    $("level").value = estado.level; $("extra").value = estado.extra; sel = null;
+    desenharVocs(); desenhar(); salvarAtual();
+  }
+
+  // ---------- controles ----------
+  function desenharVocs() {
+    $("vocs").innerHTML = VOCS.map(([k, n], i) => '<button class="voc' + (i === estado.voc ? " ativo" : "") + '" data-v="' + i + '">' + n + "</button>").join("");
+  }
+  $("vocs").addEventListener("click", e => { const b = e.target.closest(".voc"); if (!b) return; estado.voc = +b.dataset.v; desenharVocs(); desenhar(); salvarAtual(); });
+  $("level").addEventListener("input", () => { estado.level = Math.max(1, Math.min(5000, +$("level").value || 1)); desenhar(); salvarAtual(); });
+  $("extra").addEventListener("input", () => { estado.extra = Math.max(0, Math.min(500, +$("extra").value || 0)); desenhar(); salvarAtual(); });
+  let ultimoClique = 0;
+  $("roda").addEventListener("click", e => {
+    const g = e.target.closest(".fatia"); if (!g) return;
+    const i = +g.dataset.i, agora = Date.now();
+    if (sel === i && agora - ultimoClique < 350) mudar(i, cheia(i) ? -999 : 999);
+    else { sel = i; desenhar(); }
+    ultimoClique = agora;
+  });
+  $("detalhe").addEventListener("click", e => { const b = e.target.closest("button[data-d]"); if (b && sel !== null) mudar(sel, +b.dataset.d); });
+  $("zerar").addEventListener("click", () => { estado.pts = Array(36).fill(0); sel = null; desenhar(); salvarAtual(); });
+  $("salvar").addEventListener("click", () => {
+    const nome = $("nomePreset").value.trim() || (VOCS[estado.voc][1] + " " + estado.level);
+    const l = lerPresets().filter(p => p.nome !== nome);
+    l.unshift({ nome, voc: estado.voc, level: estado.level, extra: estado.extra, pts: estado.pts.slice() });
+    gravarPresets(l.slice(0, 30)); $("nomePreset").value = ""; desenharPresets(); aviso("Preset \"" + nome + "\" salvo.");
+  });
+  $("listaPresets").addEventListener("click", e => {
+    const c = e.target.closest("[data-carregar]"), a = e.target.closest("[data-apagar]"), l = lerPresets();
+    if (c) { carregar(l[+c.dataset.carregar]); aviso("Preset carregado."); }
+    if (a) { l.splice(+a.dataset.apagar, 1); gravarPresets(l); desenharPresets(); }
+  });
+  $("copiarLink").addEventListener("click", async () => {
+    const url = location.origin + location.pathname + "#" + codigo();
+    history.replaceState(null, "", "#" + codigo());
+    try { await navigator.clipboard.writeText(url); aviso("Link copiado."); } catch (e) { prompt("Copie o link:", url); }
+  });
+
+  // ---------- início ----------
+  const doLink = location.hash.length > 1 ? lerCodigo(location.hash.slice(1)) : null;
+  let salvo = null; try { salvo = JSON.parse(localStorage.getItem(CHAVE + "-atual")); } catch (e) {}
+  if (doLink) carregar(doLink);
+  else if (salvo && Array.isArray(salvo.pts) && salvo.pts.length === 36) carregar(salvo);
+  else { desenharVocs(); desenhar(); }
+  desenharPresets();
+})();
+</script>
+</body>
+</html>
